@@ -85,7 +85,7 @@ nav {
   justify-content: space-between;
 }
 header {
-  margin: 0 0 18px;
+  margin: 0 0 12px;
 }
 h1,
 h2,
@@ -141,12 +141,12 @@ p {
 }
 .hero {
   background: #cbc8e9 url(ridge.webp) center/100% 100%;
-  height: clamp(218px, 58vw, 276px);
+  height: clamp(193px, 50vw, 244px);
   border-radius: 25px;
   color: #23243e;
   display: flex;
   flex-direction: column;
-  padding: 12px 5.6% 16px;
+  padding: 5px 5.6% 12px;
 }
 .hero button {
   align-self: start;
@@ -459,4 +459,146 @@ input[type="checkbox"] {
   .grid {
     grid-template-columns: repeat(3, 1fr);
   }
+}
+#picker {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  max-height: 100%;
+  margin: auto;
+  border-radius: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+#picker input {
+  flex: none;
+}
+#catList {
+  overflow: auto;
+  margin-top: 10px;
+}
+.catTitle {
+  margin: 14px 0;
+  font-size: 14px;
+}
+.catRow {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.catRow .grow {
+  justify-content: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.star {
+  width: 44px;
+  color: var(--sub);
+}
+.selected svg {
+  fill: var(--accent);
+  color: var(--accent);
+}
+.quick button {
+  overflow-wrap: anywhere;
+}
+.quick {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.right {
+  text-align: right;
+}
+.loans {
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 11px 0;
+  gap: 0;
+}
+.loans button {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 3px;
+  padding: 0 5%;
+  overflow-wrap: anywhere;
+}
+.loans button + button {
+  border-left: 1px solid var(--line);
+}
+.loans span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+}
+.loans strong {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+  max-width: 100%;
+}
+.loans small {
+  margin: 0;
+}
+.mix {
+  height: 11px;
+  margin: 7px 0 11px;
+}
+.legends button {
+  flex-direction: column;
+  align-items: start;
+  gap: 3px;
+  font-size: 15px;
+}
+.legends .grow {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+  max-width: 100%;
+}
+.legends i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 5px;
+}
+.legends b {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.title {
+  margin-top: 14px;
+}
+#sheet h2,
+#sheet p {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+body:has(#shade:not([hidden])) {
+  overflow: hidden;
+}
+output {
+  pointer-events: none;
+}
+
+.sampleExit {
+  min-height: 30px;
+  font-size: 12px;
+  width: 100%;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+main > .box {
+  padding: 12px 16px;
+}
+.box .track {
+  margin: 10px 0 6px;
+}
+.title {
+  margin: 10px 0 3px;
+}
+.mix {
+  margin: 4px 0 8px;
 }

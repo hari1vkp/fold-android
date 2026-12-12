@@ -2,9 +2,18 @@
 
 [Download the signed Fold APK](downloads/Fold.apk?raw=true) · [SHA-256](downloads/SHA256SUMS)
 
-An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.1 requests no Android permissions.
+An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.2 requests no Android permissions.
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">
+
+## What changed in 1.2
+
+- Home shows the selected month's balance, budget and spending mix. Tap a leading category to inspect its entries. Insights includes the full breakdown and daily allowance.
+- IOUs are tracked separately across all months. Choose I owe or They owe me, enter a person and optionally add a due date. Open a record to log a partial or full repayment, undo a payment or edit details. The Settled tab keeps completed records. Due dates appear in the app only.
+- 40 expense categories and 9 income categories are included. In All categories, star favourites or type a new name to create one. Settings → Categories also manages favourites. Existing transaction IDs and category assignments are preserved.
+- Export IOUs separately from transactions. The IOU CSV is for reference and includes repayment history. Do not import it as a transaction sheet.
+
+<img src="docs/ious.png" width="300" alt="IOU balances in the sample ledger">
 
 ## Using Fold
 

@@ -43,9 +43,12 @@ function pasteSms() {
   );
 }
 function guess(name, incoming, category = "") {
-  let i = cats.findIndex((s) => s.toLowerCase() === category.toLowerCase());
-  if (i >= 0 && i >= 8 === incoming) return i;
+  let i = cats.findIndex((s) => s?.toLowerCase() === category.toLowerCase());
+  if (i >= 0 && isIncome(i) === incoming) return i;
   if (incoming) return /salary|payroll/i.test(name) ? 8 : 10;
+  if (/gym|fitness|cult.fit/i.test(name + " " + category)) return 11;
+  if (/\brent\b/i.test(name + " " + category)) return 12;
+  if (/petrol|diesel|fuel/i.test(name + " " + category)) return 13;
   let hit = [
     /food|cafe|coffee|restaurant|swiggy|zomato|lunch|dinner/i,
     /uber|ola\b|metro|petrol|fuel|irctc|travel|rapido/i,
@@ -252,7 +255,7 @@ function showPage(n) {
       .slice(start, start + 40)
       .map(
         ({ r, checked, duplicate }, j) =>
-          `<label class="item" style="margin:0"><input type="checkbox" ${checked ? "checked" : ""} onchange="pending[${start + j}].checked=this.checked;summary()"><span class="grow">${esc(r.name)}<small>${r.date} · ${duplicate ? "Duplicate?" : cats[r.cat]}</small></span><b class="${r.amount > 0 ? "pos" : ""}">${money(r.amount)}</b></label>`,
+          `<label class="item" style="margin:0"><input type="checkbox" ${checked ? "checked" : ""} onchange="pending[${start + j}].checked=this.checked;summary()"><span class="grow">${esc(r.name)}<small>${r.date} · ${duplicate ? "Duplicate?" : esc(cats[r.cat])}</small></span><b class="${r.amount > 0 ? "pos" : ""}">${money(r.amount)}</b></label>`,
       )
       .join(
         "",

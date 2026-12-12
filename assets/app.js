@@ -119,6 +119,7 @@ function modal(title, body) {
   $("#sheet").scrollTop = 0;
 }
 function hide() {
+  $("#picker").hidden = true;
   $("#shade").hidden = true;
   $("#sheet").innerHTML = "";
 }
@@ -126,6 +127,10 @@ $("#shade").onclick = (e) => {
   if (e.target.id === "shade") hide();
 };
 function goBack() {
+  if (!$("#picker").hidden) {
+    closeCats();
+    return true;
+  }
   if (!$("#shade").hidden) hide();
   else if (tab) go(0);
   else return false;
@@ -160,6 +165,7 @@ function months(y = +month.slice(0, 4)) {
 }
 const sum = (arr) => arr.reduce((n, r) => n + r.amount, 0);
 function render() {
+  setupCategories();
   document.body.classList.toggle("light", db.light);
   window.Phone?.theme(db.light);
   rows = db.rows
@@ -168,13 +174,14 @@ function render() {
   spent = -sum(rows.filter((r) => r.amount < 0));
   income = sum(rows.filter((r) => r.amount > 0));
   limit = db.limits[month] || 0;
-  let titles = ["Home", "Activity", "Add", "Insights", "Budget"];
+  let titles = ["Home", "Activity", "Add", "Insights", "IOUs"];
   $("nav").innerHTML = titles
     .map((s, i) =>
       btn(
-        icon(["house", "arrow-left-right", "plus", "chart-pie", "wallet"][i]) +
-          (i === 2 ? "" : s),
-        i === 2 ? "edit()" : "go(" + i + ")",
+        icon(
+          ["house", "arrow-left-right", "plus", "chart-pie", "users-round"][i],
+        ) + (i === 2 ? "" : s),
+        i === 2 ? (tab === 4 ? "loanEdit()" : "edit()") : "go(" + i + ")",
         i === 2 ? "add" : i === tab ? "active" : "",
         s,
       ),
@@ -182,10 +189,10 @@ function render() {
     .join("");
   $("main").innerHTML =
     (db !== real
-      ? btn("Sample ledger · Exit preview", "db=real;go(0)", "soft")
+      ? btn("Sample ledger · Exit preview", "db=real;go(0)", "sampleExit")
       : "") +
-    `<header><h1>${tab ? titles[tab] : '<svg viewBox="0 0 62 56" fill="currentColor"><path d="M0 56V14L14 0H62L47 15H16V41Z"/><path opacity=".65" d="M16 41L32 25H52L36 41Z"/></svg>Fold'}</h1><div class="row">${tab ? pick() : round("download", "imports()", "Import expenses") + round("settings-2", "settings()", "Settings")}</div></header>` +
-    [home, activity, null, insights, budget][tab]();
+    `<header><h1>${tab ? titles[tab] : '<svg viewBox="0 0 62 56" fill="currentColor"><path d="M0 56V14L14 0H62L47 15H16V41Z"/><path opacity=".65" d="M16 41L32 25H52L36 41Z"/></svg>Fold'}</h1><div class="row">${tab === 4 ? round("settings-2", "settings()", "Settings") : tab ? pick() : round("download", "imports()", "Import expenses") + round("settings-2", "settings()", "Settings")}</div></header>` +
+    [home, activity, null, insights, loans][tab]();
   if (tab === 1) list();
 }
 function home() {
@@ -193,6 +200,9 @@ function home() {
   return (
     `<div class="hero">${pick()}<div style="font-size:13px;margin:5px 0 3px">Monthly balance</div><div class="amount" style="font-size:min(${Math.min(10, 105 / money(net).length)}vw,46px)">${money(net)}</div><div class="pair">${["Income", "Expenses"].map((v, i) => `<div class="metric"><span>${icon(i ? "arrow-up-right" : "arrow-down-left")}${v}</span><b>${money(i ? spent : income)}</b></div>`).join("")}</div></div>` +
     progress() +
+    spendingStrip() +
+    `<div class="between title"><h2>IOUs</h2>${btn("All months" + icon("chevron-right"), "openLoans()", "link")}</div>` +
+    loanSummary() +
     `<div class="between title"><h2>Recent transactions</h2>${rows.length ? btn("View all" + icon("chevron-right"), "go(1)", "link") : ""}</div>` +
     (rows.length ? rows.slice(0, 6).map(item).join("") : empty())
   );
@@ -209,7 +219,7 @@ function empty() {
 }
 function item(r) {
   return btn(
-    `${symbol(r.cat)}<span class="grow"><b>${esc(r.name)}</b><small>${cats[r.cat]} · ${r.date === today() ? "Today" : fmt(r.date)}</small></span><b class="${r.amount > 0 ? "pos" : ""}">${r.amount > 0 ? "+" : ""}${money(r.amount)}</b>`,
+    `${symbol(r.cat)}<span class="grow"><b>${esc(r.name)}</b><small>${esc(cats[r.cat])} · ${r.date === today() ? "Today" : fmt(r.date)}</small></span><b class="${r.amount > 0 ? "pos" : ""}">${r.amount > 0 ? "+" : ""}${money(r.amount)}</b>`,
     `edit('${r.id}')`,
     "item",
   );
@@ -246,8 +256,11 @@ function list() {
 }
 function groups() {
   return cats
-    .slice(0, 8)
-    .map((c, i) => ({ i, n: -sum(rows.filter((r) => r.cat === i)) }))
+
+    .map((c, i) => ({
+      i,
+      n: -sum(rows.filter((r) => r.cat === i && r.amount < 0)),
+    }))
     .filter((g) => g.n)
     .sort((a, b) => b.n - a.n);
 }
@@ -255,7 +268,7 @@ function breakdown() {
   return groups()
     .map(({ i, n }) =>
       btn(
-        `${symbol(i)}<span class="grow">${cats[i]}<small>${+((n / spent) * 100).toFixed(1)}% of expenses</small></span>${money(n)}${icon("chevron-right")}`,
+        `${symbol(i)}<span class="grow">${esc(cats[i])}<small>${+((n / spent) * 100).toFixed(1)}% of expenses</small></span>${money(n)}${icon("chevron-right")}`,
         `category(${i})`,
         "item",
       ),
@@ -264,7 +277,7 @@ function breakdown() {
 }
 function category(i) {
   modal(
-    cats[i],
+    esc(cats[i]),
     rows
       .filter((r) => r.cat === i)
       .map(item)
@@ -276,10 +289,13 @@ function insights() {
   let parts = groups().map(
     ({ i, n }) => `${colors[i]} ${p}% ${(p += (n / spent) * 100)}%`,
   );
-  return !spent
-    ? "<p>Expense categories will appear here when you record spending.</p>" +
+  return (
+    budget() +
+    (!spent
+      ? "<p>Expense categories will appear here when you record spending.</p>" +
         btn("Add expense", "edit()", "primary")
-    : `<div class="ring" style="background:conic-gradient(${parts})"><div><small>Total spent</small><h2>${money(spent)}</h2></div></div><h2 class="title">Spending by category</h2>${breakdown()}`;
+      : `<div class="ring" style="background:conic-gradient(${parts})"><div><small>Total spent</small><h2>${money(spent)}</h2></div></div><h2 class="title">Spending by category</h2>${breakdown()}`)
+  );
 }
 function budget() {
   let days = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate(),
@@ -293,9 +309,7 @@ function budget() {
     progress() +
     (limit && left
       ? `<p>${money(Math.floor(Math.max(0, limit - spent) / left))} available per day for ${left} days.</p>`
-      : "") +
-    `<h2 class="title">Where it went</h2>` +
-    (spent ? breakdown() : empty())
+      : "")
   );
 }
 function setLimit() {
@@ -341,21 +355,7 @@ function edit(id) {
   selectCat(draft.cat);
 }
 function setType(i) {
-  if (draft.cat >= 8 !== !!i) selectCat(i ? 8 : 0);
-}
-function selectCat(c) {
-  draft.cat = c;
-  $("#types").innerHTML = tabs(["Expense", "Income"], +(c >= 8), "setType");
-  $("#categories").innerHTML =
-    '<div class="grid">' +
-    cats
-      .map((s, i) =>
-        i >= 8 === c >= 8
-          ? btn(symbol(i) + s, `selectCat(${i})`, c === i ? "on" : "")
-          : "",
-      )
-      .join("") +
-    "</div>";
+  if (isIncome(draft.cat) !== !!i) selectCat(i ? 8 : 0);
 }
 function commit() {
   let v = paise($("#amt").value),
@@ -364,7 +364,7 @@ function commit() {
     return toast("Check the amount and date");
   let next = {
     ...draft,
-    amount: v * (draft.cat >= 8 ? 1 : -1),
+    amount: v * (isIncome(draft.cat) ? 1 : -1),
     date,
     name: $("#name").value.trim() || cats[draft.cat],
     note: $("#note").value.trim(),
@@ -392,7 +392,7 @@ function removeEntry() {
 function settings() {
   modal(
     "Settings",
-    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
+    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
   );
 }
 function action(i, s, info, f) {
@@ -423,6 +423,9 @@ function csvExport() {
     })),
     { escapeFormulae: /^[=+@\t\r]|^-(?!\d)/ },
   );
+  downloadCsv(csv);
+}
+function downloadCsv(csv) {
   if (window.Phone) return Phone.save("\ufeff" + csv);
   let a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv]));
@@ -433,15 +436,35 @@ function sample() {
   month = today().slice(0, 7);
   db = {
     light: real.light,
+    loans: [
+      {
+        id: key(),
+        owed: false,
+        person: "Aman",
+        amount: 120000,
+        payments: [],
+        date: today(),
+        due: today(),
+      },
+      {
+        id: key(),
+        owed: true,
+        person: "Priya",
+        amount: 350000,
+        payments: [{ amount: 50000, date: today() }],
+        date: today(),
+        due: "",
+      },
+    ],
     limits: { [month]: 4000000 },
     rows: [
       ["Swiggy", 0, -485],
       ["Uber", 1, -245],
-      ["Myntra", 2, -1899],
+      ["Gym membership", 11, -1899],
       ["BigBasket", 3, -1380],
-      ["Netflix", 5, -649],
+      ["Netflix", 16, -649],
       ["Electricity", 4, -2150],
-      ["Rent", 4, -17500],
+      ["Rent", 12, -17500],
       ["Salary", 8, 78000],
     ].map(([name, cat, n], i) => ({
       name,

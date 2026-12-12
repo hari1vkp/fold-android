@@ -2,10 +2,12 @@ name: Publish signed Fold APK
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['.github/workflows/apk.yml']
   workflow_dispatch:
     inputs:
       version:
-        description: Existing version tag, such as v1.4.0
+        description: Existing version tag, such as v1.6.0
         type: string
         required: true
 
@@ -20,14 +22,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.4.0' }}
+          VERSION: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.6.0' }}
         shell: bash
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          # Read raw bytes from the public repository without passing binaries
+          # through CLI text transformations.
+          git clone --no-checkout --depth 1 --branch "$VERSION" "https://github.com/$GH_REPO.git" release-src
           mkdir downloads
           for name in Fold.apk SHA256SUMS; do
-            gh api -H "Accept: application/vnd.github.raw+json" "repos/$GH_REPO/contents/downloads/$name?ref=$VERSION" > "downloads/$name"
+            git -C release-src show "HEAD:downloads/$name" > "downloads/$name"
           done
           digest=$(sha256sum downloads/Fold.apk | cut -d' ' -f1)
           grep -Fx "$digest  downloads/Fold.apk" downloads/SHA256SUMS

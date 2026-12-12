@@ -6,6 +6,12 @@ An offline INR ledger for Android 8 and later. Use a current Android System WebV
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">
 
+## Fold 1.6.1
+
+In Insights, tap a slice and then its colour dot beside Show total. Alternatively, open a category from Home and choose Change colour, or use Settings → Categories. Pick a swatch or enter a six-digit hex colour. Suggest colour compares the other categories of the same type in the selected month. Use default restores the original colour. Choices apply across months and themes and are included in encrypted backups.
+
+<img src="docs/colours.png" width="300" alt="Category colour picker">
+
 ## Fold 1.6
 
 Use the four-square **Money tools** button on Home or open Settings → Money tools.
@@ -60,6 +66,7 @@ To organise old expenses, use **Insights → Review Other** for the selected mon
 
 [GitHub tags](https://github.com/hari1vkp/fold-android/tags) preserve source, APK and checksum at each version. Use the newest build for installation. Version 1.0 requested inbox access and was superseded by the permission-free builds.
 
+- [1.6.1](https://github.com/hari1vkp/fold-android/tree/v1.6.1) adds category colours and similarity warnings.
 - [1.6](https://github.com/hari1vkp/fold-android/tree/v1.6.0) adds money tools, scheduled backups, lock, receipt OCR and the quick-add widget.
 - [1.5](https://github.com/hari1vkp/fold-android/tree/v1.5.0) adds encrypted Drive backups, restore and bulk expenses.
 - [1.4.1](https://github.com/hari1vkp/fold-android/tree/v1.4.1) keeps chart focus highlights on the slice and clear of the centre text.

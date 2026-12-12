@@ -825,3 +825,108 @@ main > .box {
 #sheet .box .between {
   flex-wrap: wrap;
 }
+.symbol svg,
+.light .symbol svg {
+  filter: var(--filter, none);
+}
+.colourDot {
+  width: 44px;
+  flex: none;
+}
+.colourDot i,
+.colourPreview > i,
+.swatches i {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  border: 1px solid #8886;
+  display: grid;
+  place-items: center;
+}
+#colourEditor {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 18px;
+  width: min(94vw, 410px);
+  border-radius: 24px;
+  max-height: 94dvh;
+  overflow: auto;
+}
+#colourEditor::backdrop {
+  background: #080810ad;
+}
+#colourEditor h2 {
+  font-size: 20px;
+}
+.colourPreview {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 16px;
+  margin: 14px 0;
+}
+.colourPreview .symbol {
+  background: var(--bg);
+}
+.colourPreview > i {
+  width: 12px;
+  height: 40px;
+  border-radius: 6px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+}
+.swatches button {
+  min-height: 44px;
+}
+.swatches i {
+  width: 33px;
+  height: 33px;
+}
+.swatches svg {
+  display: none;
+}
+.swatches [aria-pressed="true"] i {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.swatches [aria-pressed="true"] svg {
+  display: block;
+  color: white;
+  filter: drop-shadow(0 1px 2px #222);
+}
+#hex {
+  width: 130px;
+  letter-spacing: 0.6px;
+}
+#warning {
+  min-height: 38px;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.colourActions .primary {
+  margin: 0;
+  width: 55%;
+}
+.saveHue:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 350px) {
+  #colourEditor {
+    padding: 12px;
+  }
+  .swatches i {
+    width: 28px;
+    height: 28px;
+  }
+}
+#sliceLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

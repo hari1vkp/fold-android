@@ -34,7 +34,7 @@ function plan() {
     ]
       .map(([glyph, label, description, fn], i) =>
         btn(
-          `<span class="symbol" style="--c:${colors[[1, 2, 8, 4, 5, 6, 0][i]]}">${icon(glyph)}</span><span class="grow">${label}<small>${description}</small></span>${icon("chevron-right")}`,
+          `<span class="symbol" style="--c:${palette[[1, 2, 8, 4, 5, 6, 0][i]]}">${icon(glyph)}</span><span class="grow">${label}<small>${description}</small></span>${icon("chevron-right")}`,
           fn,
           "item",
         ),

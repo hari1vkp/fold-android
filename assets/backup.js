@@ -187,6 +187,10 @@ function validateLedger(d) {
       check(date(p.date) && p.date >= l.date && amount(p.amount));
     check(sum(l.payments) <= l.amount);
   }
+  d.colours ??= {};
+  check(Object.getPrototypeOf(d.colours) === Object.prototype);
+  for (const [id, value] of Object.entries(d.colours))
+    check(String(+id) === id && validCat(+id) && hexColour(value));
   validatePlan(d, validCat, date, amount, check);
   return d;
 }

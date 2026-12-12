@@ -43,7 +43,7 @@ const incomeIds = new Set([8, 9, 10]);
 function registerCategory(id, label, glyph, incoming) {
   cats[id] = label;
   art[id] = glyph;
-  colors[id] = colors[id % 11];
+
   if (incoming) incomeIds.add(id);
 }
 function setupCategories() {
@@ -63,6 +63,7 @@ function setupCategories() {
   db.custom.forEach(({ name, incoming }, i) =>
     registerCategory(1000 + i, name, "tag", incoming),
   );
+  applyColours();
   indexCategories();
 }
 const isIncome = (i) => incomeIds.has(i);
@@ -148,7 +149,7 @@ function catList() {
     buckets
       .get(fav ? "Favourites" : group)
       .push(
-        `<div class="row catRow">${btn(symbol(id) + esc(cats[id]), $("#kind") ? `toggleFav(${id})` : `chooseCategory(${id});closeCats()`, "grow")}${btn(icon("star"), `toggleFav(${id})`, fav ? "star selected" : "star", fav ? "Unfavourite" : "Favourite")}</div>`,
+        `<div class="row catRow">${btn(symbol(id) + esc(cats[id]), $("#kind") ? `toggleFav(${id})` : `chooseCategory(${id});closeCats()`, "grow")}${$("#kind") ? colourButton(id) : ""}${btn(icon("star"), `toggleFav(${id})`, fav ? "star selected" : "star", fav ? "Unfavourite" : "Favourite")}</div>`,
       );
   }
   const html = [...buckets]

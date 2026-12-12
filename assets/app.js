@@ -46,21 +46,9 @@ const art = [
   "gift",
   "banknote",
 ];
-const colors = [
-  "#e9af87",
-  "#97bbdf",
-  "#c2a8e5",
-  "#9dc7a5",
-  "#e1ca88",
-  "#e69fae",
-  "#80c9c8",
-  "#aaaabe",
-  "#97c9b2",
-  "#dac19c",
-  "#9bc7ab",
-];
+const colors = [];
 const symbol = (i) =>
-  `<span class="symbol" style="--c:${colors[i]}">${icon(art[i])}</span>`;
+  `<span class="symbol" style="--c:${colors[i]};--filter:${inkFor(colors[i])}">${icon(art[i])}</span>`;
 const btn = (text, fn, cls = "", label = "") =>
   `<button class="${cls}" onclick="${fn}" ${label ? 'aria-label="' + label + '"' : ""}>${text}</button>`;
 const round = (i, fn, label) => btn(icon(i), fn, "circle", label);
@@ -129,6 +117,10 @@ $("#shade").onclick = (e) => {
   if (e.target.id === "shade") hide();
 };
 function goBack() {
+  if ($("#colourEditor").open) {
+    $("#colourEditor").close();
+    return true;
+  }
   if (!$("#picker").hidden) {
     closeCats();
     return true;
@@ -282,7 +274,8 @@ function breakdown() {
 function category(i) {
   modal(
     esc(cats[i]),
-    (i === 7 ? otherAction() : "") +
+    btn(icon("palette") + "Change colour", `editColour(${i})`, "link") +
+      (i === 7 ? otherAction() : "") +
       rows
         .filter((r) => r.cat === i)
         .map(item)
@@ -307,9 +300,14 @@ function spendingRing() {
     const angle = (value / spent) * 2 * Math.PI;
     return [128 + 98 * Math.sin(angle), 128 - 98 * Math.cos(angle)].join(" ");
   };
+  const dividers = [];
   const slices = groups()
     .map(({ i, n }) => {
       const start = point(total);
+      if (n !== spent && n / spent > 0.005)
+        dividers.push(
+          `<path transform="rotate(${(total * 360) / spent} 128 128)" d="M128 9V51" stroke="var(--bg)" stroke-width="1.6" pointer-events="none"/>`,
+        );
       total += n;
       const arc =
         n === spent
@@ -318,7 +316,7 @@ function spendingRing() {
       return `<g role="button" tabindex="0" aria-pressed="false" aria-label="${esc(cats[i] + ", " + money(n) + ", " + share(n))}" data-id="${i}" onclick="selectSlice(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectSlice(${i})}"><path class="sliceFocus" d="${arc}" stroke="none" stroke-width="46" pointer-events="none"/><path d="${arc}" stroke="${colors[i]}" class="band"/><path d="${arc}" stroke="transparent" stroke-width="48"/></g>`;
     })
     .join("");
-  return `<div class="ring"><svg viewBox="0 0 256 256" role="group" aria-label="Expenses by category">${slices}</svg><div class="ringCenter" aria-live="polite">${ringCenter()}</div></div><div class="ringControls">${round("chevron-left", "stepSlice(-1)", "Previous category")}<div id="sliceLabel">Explore categories</div>${round("chevron-right", "stepSlice(1)", "Next category")}</div>`;
+  return `<div class="ring"><svg viewBox="0 0 256 256" role="group" aria-label="Expenses by category">${slices}${dividers.join("")}</svg><div class="ringCenter" aria-live="polite">${ringCenter()}</div></div><div class="ringControls">${round("chevron-left", "stepSlice(-1)", "Previous category")}<div id="sliceLabel">Explore categories</div>${round("chevron-right", "stepSlice(1)", "Next category")}</div>`;
 }
 function selectSlice(id) {
   const ring = $(".ring");
@@ -336,7 +334,7 @@ function selectSlice(id) {
     );
   $(".ringCenter").innerHTML = ringCenter(g);
   $("#sliceLabel").innerHTML = g
-    ? btn("Show total", "selectSlice(null)", "link")
+    ? btn("Show total", "selectSlice(null)", "link") + colourButton(g.i)
     : "Explore categories";
 }
 function stepSlice(delta) {
@@ -360,7 +358,7 @@ function insights() {
     (!spent
       ? "<p>Expense categories will appear here when you record spending.</p>" +
         btn("Add expense", "edit()", "primary")
-      : `${spendingRing()}<h2 class="title">Spending by category</h2>${breakdown()}`)
+      : `${spendingRing()}<div class="between title"><h2>Spending by category</h2>${btn(icon("palette") + "Colours", "openCats(true)", "link")}</div>${breakdown()}`)
   );
 }
 function budget() {
@@ -472,7 +470,7 @@ function removeEntry() {
 function settings() {
   modal(
     "Settings",
-    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("layout-grid", "Money tools", "Accounts, schedules, splits and goals", "plan()")}${db === real ? deviceActions() : ""}${db === real ? action("cloud", "Google Drive backup", "Save or restore your full ledger", "drive()") : ""}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("tag", "Review Other", "Find matches across all months", "reviewOther(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
+    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("layout-grid", "Money tools", "Accounts, schedules, splits and goals", "plan()")}${db === real ? deviceActions() : ""}${db === real ? action("cloud", "Google Drive backup", "Save or restore your full ledger", "drive()") : ""}${action("tag", "Categories", "Colours, favourites and custom categories", "openCats(true)")}${action("tag", "Review Other", "Find matches across all months", "reviewOther(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
   );
 }
 function action(i, s, info, f) {

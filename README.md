@@ -1,5 +1,7 @@
 # Fold for Android
 
+[Download the signed Fold APK](downloads/Fold.apk?raw=true) · [SHA-256](downloads/SHA256SUMS)
+
 An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and provides the inbox scan, document picker and CSV writer. No internet permission is requested.
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">

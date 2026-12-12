@@ -9,7 +9,7 @@ s.append([datetime(2025,3,23),'Salary',None,35000])
 w.save('/tmp/expenses.xlsx')
 p=sync_playwright().start()
 b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-a=b.new_page(viewport={'width':390,'height':844})
+a=b.new_page(has_touch=True,viewport={'width':390,'height':844})
 errors=[]
 a.on('pageerror',lambda e:errors.append(str(e)))
 a.set_default_timeout(3500)
@@ -134,6 +134,31 @@ assert ev('[income,spent]')==before
 ev('go(0)')
 ev('sample();db.light=false;render()')
 a.screenshot(path='/tmp/dark.png')
+import math
+ev("go(3)")
+def tap_slice(fraction):
+ box=a.locator('.ring').bounding_box()
+ angle=fraction*2*math.pi
+ a.touchscreen.tap(box['x']+128+98*math.sin(angle),box['y']+128-98*math.cos(angle))
+start=0
+for group in ev('groups()'):
+ part=group['n']/ev('spent')
+ tap_slice(start+part/2)
+ assert ev("$('.ring').dataset.selected")==str(group['i'])
+ assert ev("$('.ringCenter').textContent.includes(cats[+$('.ring').dataset.selected])")
+ start+=part
+click('Show total')
+tap_slice(.3)
+a.wait_for_timeout(250)
+a.screenshot(path='/tmp/insights14.png')
+click('View expenses')
+assert a.locator('#sheet h2').inner_text()=='Rent'
+ev('hide()')
+tap_slice(.3)
+assert 'Total spent' in a.locator('.ringCenter').inner_text()
+a.get_by_role('button',name='Next category').tap()
+assert ev("$('.ring').dataset.selected==='12'")
+ev("go(0)")
 ev("openLoans()")
 a.screenshot(path='/tmp/ious.png')
 ev("go(0)")
@@ -144,6 +169,12 @@ for width in [320,390,480]:
  for tab in [0,1,3,4]:
   ev('go('+str(tab)+')')
   assert ev('document.documentElement.scrollWidth<=innerWidth')
+a.set_viewport_size({"width":390,"height":844})
+ev("db.rows=[db.rows[0]];go(3)")
+tap_slice(.85)
+assert "100%" in a.locator(".ringCenter").inner_text()
+ev("month='2001-01';go(3)")
+assert a.locator(".ring").count()==0
 print(errors)
 assert not errors
 b.close()

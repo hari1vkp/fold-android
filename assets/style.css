@@ -419,21 +419,81 @@ input[type="checkbox"] {
   flex: none;
 }
 .ring {
-  width: 204px;
-  height: 204px;
-  margin: 25px auto;
-  border-radius: 50%;
+  width: min(256px, 100%);
+  aspect-ratio: 1;
+  position: relative;
+  margin: 12px auto 0;
   display: grid;
   place-items: center;
 }
-.ring div {
-  background: var(--bg);
-  border-radius: 50%;
-  width: 164px;
-  height: 164px;
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  touch-action: manipulation;
+}
+.ring g {
+  cursor: pointer;
+}
+.band {
+  stroke-width: 30;
+  transition:
+    stroke-width 0.15s,
+    opacity 0.15s;
+}
+.ring[data-selected]:not([data-selected=""]) [aria-pressed="false"] .band {
+  opacity: 0.42;
+}
+.ring [aria-pressed="true"] .band,
+.ring g:focus-visible .band {
+  stroke-width: 41;
+}
+.ringCenter {
+  position: relative;
   display: grid;
-  place-content: center;
   text-align: center;
+  place-content: center;
+  width: 56%;
+  overflow-wrap: anywhere;
+}
+.ringCenter strong {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  line-height: 1.18;
+}
+.ringCenter small {
+  margin: 3px 0;
+}
+.viewExpenses {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.viewExpenses b {
+  font-size: 13px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.viewExpenses .link {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+.ringControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 12px;
+  max-width: 256px;
+  color: var(--sub);
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .band {
+    transition: none;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   section {

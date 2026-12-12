@@ -268,7 +268,7 @@ function breakdown() {
   return groups()
     .map(({ i, n }) =>
       btn(
-        `${symbol(i)}<span class="grow">${esc(cats[i])}<small>${+((n / spent) * 100).toFixed(1)}% of expenses</small></span>${money(n)}${icon("chevron-right")}`,
+        `${symbol(i)}<span class="grow">${esc(cats[i])}<small>${esc(share(n))} of expenses</small></span>${money(n)}${icon("chevron-right")}`,
         `category(${i})`,
         "item",
       ),
@@ -285,18 +285,77 @@ function category(i) {
         .join(""),
   );
 }
-function insights() {
-  let p = 0;
-  let parts = groups().map(
-    ({ i, n }) => `${colors[i]} ${p}% ${(p += (n / spent) * 100)}%`,
+function share(n) {
+  return n * 1000 < spent ? "<0.1%" : +((n * 100) / spent).toFixed(1) + "%";
+}
+function ringCenter(g) {
+  if (!g)
+    return `<small>Total spent</small><strong>${money(spent)}</strong><small>Tap a slice</small>`;
+  return btn(
+    `<b>${esc(cats[g.i])}</b><strong>${money(g.n)}</strong><small>${esc(share(g.n))} of spending</small><span class="link">View expenses ${icon("chevron-right")}</span>`,
+    `category(${g.i})`,
+    "viewExpenses",
   );
+}
+function spendingRing() {
+  let total = 0;
+  const point = (value) => {
+    const angle = (value / spent) * 2 * Math.PI;
+    return [128 + 98 * Math.sin(angle), 128 - 98 * Math.cos(angle)].join(" ");
+  };
+  const slices = groups()
+    .map(({ i, n }) => {
+      const start = point(total);
+      total += n;
+      const arc =
+        n === spent
+          ? "M128 30 A98 98 0 1 1 128 226 A98 98 0 1 1 128 30"
+          : `M${start} A98 98 0 ${n > spent / 2 ? 1 : 0} 1 ${point(total)}`;
+      return `<g role="button" tabindex="0" aria-pressed="false" aria-label="${esc(cats[i] + ", " + money(n) + ", " + share(n))}" data-id="${i}" onclick="selectSlice(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectSlice(${i})}"><path d="${arc}" stroke="${colors[i]}" class="band"/><path d="${arc}" stroke="transparent" stroke-width="48"/></g>`;
+    })
+    .join("");
+  return `<div class="ring"><svg viewBox="0 0 256 256" role="group" aria-label="Expenses by category">${slices}</svg><div class="ringCenter" aria-live="polite">${ringCenter()}</div></div><div class="ringControls">${round("chevron-left", "stepSlice(-1)", "Previous category")}<div id="sliceLabel">Explore categories</div>${round("chevron-right", "stepSlice(1)", "Next category")}</div>`;
+}
+function selectSlice(id) {
+  const ring = $(".ring");
+  const g = groups().find(
+    (g) => g.i === id && String(id) !== ring.dataset.selected,
+  );
+  ring.dataset.selected = g ? String(id) : "";
+  ring
+    .querySelectorAll("g")
+    .forEach((node) =>
+      node.setAttribute(
+        "aria-pressed",
+        node.dataset.id === ring.dataset.selected,
+      ),
+    );
+  $(".ringCenter").innerHTML = ringCenter(g);
+  $("#sliceLabel").innerHTML = g
+    ? btn("Show total", "selectSlice(null)", "link")
+    : "Explore categories";
+}
+function stepSlice(delta) {
+  const data = groups();
+  const index = data.findIndex(
+    (g) => String(g.i) === $(".ring").dataset.selected,
+  );
+  const next =
+    index < 0
+      ? delta > 0
+        ? 0
+        : data.length - 1
+      : (index + delta + data.length) % data.length;
+  selectSlice(data[next].i);
+}
+function insights() {
   return (
     budget() +
     (rows.some((r) => r.cat === 7) ? otherAction() : "") +
     (!spent
       ? "<p>Expense categories will appear here when you record spending.</p>" +
         btn("Add expense", "edit()", "primary")
-      : `<div class="ring" style="background:conic-gradient(${parts})"><div><small>Total spent</small><h2>${money(spent)}</h2></div></div><h2 class="title">Spending by category</h2>${breakdown()}`)
+      : `${spendingRing()}<h2 class="title">Spending by category</h2>${breakdown()}`)
   );
 }
 function budget() {

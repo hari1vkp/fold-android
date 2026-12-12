@@ -173,7 +173,7 @@ function spendingStrip() {
     top = data.slice(0, 3);
   return !spent
     ? ""
-    : `<div class="between title"><h2>Spending mix</h2>${btn("Insights" + icon("chevron-right"), "go(3)", "link")}</div><div class="track mix">${data.map(({ i, n }) => `<i style="flex:${n};background:${colors[i]}"></i>`).join("")}</div><div class="pair legends">${top.map(({ i, n }) => btn(`<span class="grow"><i style="background:${colors[i]}"></i>${esc(cats[i])}</span><b>${money(n)}</b>`, `category(${i})`)).join("")}</div>`;
+    : `<div class="between title"><h2>Spending mix</h2>${btn("Insights" + icon("chevron-right"), "go(3)", "link")}</div><div class="track mix">${data.map(({ i, n }) => `<button aria-label="${esc(cats[i])}" onclick="category(${i})" style="flex:${n};background:${colors[i]};min-height:0;border-radius:6px"></button>`).join("")}</div><div class="pair legends">${top.map(({ i, n }) => btn(`<span class="grow"><i style="background:${colors[i]}"></i>${esc(cats[i])}</span><b>${money(n)}</b>`, `category(${i})`)).join("")}</div>`;
 }
 
 function exportLoans() {

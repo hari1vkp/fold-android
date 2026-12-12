@@ -2,9 +2,7 @@ package app.fold.pocket;
 
 import android.app.*;
 import android.content.*;
-import android.database.Cursor;
 import android.os.*;
-import android.provider.Telephony;
 import android.view.*;
 import android.webkit.*;
 import java.io.*;
@@ -13,6 +11,7 @@ import org.json.*;
 public class Main extends Activity {
 
   WebView web;
+  boolean ready;
   String export;
   ValueCallback<android.net.Uri[]> chooser;
 
@@ -44,6 +43,14 @@ public class Main extends Activity {
     web.getSettings().setAllowContentAccess(true);
     web.setWebViewClient(
       new WebViewClient() {
+        @Override
+        public void onPageFinished(WebView view, String url) {
+          if ("file:///android_asset/index.html".equals(url)) {
+            ready = true;
+            handleShare(getIntent());
+          }
+        }
+
         public boolean shouldOverrideUrlLoading(
           WebView v,
           WebResourceRequest r
@@ -81,8 +88,20 @@ public class Main extends Activity {
     });
   }
 
-  void reply(String data) {
-    runOnUiThread(() -> web.evaluateJavascript("receive(" + data + ")", null));
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    if (ready) handleShare(intent);
+  }
+
+  private void handleShare(Intent intent) {
+    if (!Intent.ACTION_SEND.equals(intent.getAction()) ||
+        !"text/plain".equals(intent.getType())) return;
+    String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+    setIntent(new Intent(this, Main.class));
+    if (text == null || text.isEmpty() || text.length() > 8192) return;
+    web.evaluateJavascript("sharedSms(" + JSONObject.quote(text) + ")", null);
   }
 
   public class Bridge {
@@ -107,16 +126,6 @@ public class Main extends Activity {
     }
 
     @JavascriptInterface
-    public void scan() {
-      runOnUiThread(() -> {
-        if (
-          checkSelfPermission("android.permission.READ_SMS") != 0
-        ) requestPermissions(new String[] { "android.permission.READ_SMS" }, 2);
-        else read();
-      });
-    }
-
-    @JavascriptInterface
     public void save(String csv) {
       runOnUiThread(() -> {
         export = csv;
@@ -129,40 +138,6 @@ public class Main extends Activity {
         );
       });
     }
-  }
-
-  public void onRequestPermissionsResult(int r, String[] p, int[] g) {
-    if (g.length > 0 && g[0] == 0) read();
-    else reply("null");
-  }
-
-  void read() {
-    new Thread(() -> {
-      JSONArray rows = new JSONArray();
-      try (
-        Cursor c = getContentResolver().query(
-          Telephony.Sms.Inbox.CONTENT_URI,
-          new String[] { "date", "body" },
-          "date >= ?",
-          new String[] {
-            String.valueOf(System.currentTimeMillis() - 90L * 86400000),
-          },
-          "date DESC"
-        )
-      ) {
-        while (c.moveToNext() && rows.length() < 1000) {
-          String s = c.getString(1);
-          if (
-            s != null &&
-            s.matches("(?is).*(INR|Rs|₹).*") &&
-            !s.matches("(?is).*(otp|one.time.password|verification code).*")
-          ) rows.put(new JSONArray().put(c.getLong(0)).put(s));
-        }
-        reply(rows.toString());
-      } catch (Exception e) {
-        reply("null");
-      }
-    }).start();
   }
 
   protected void onActivityResult(int request, int result, Intent data) {

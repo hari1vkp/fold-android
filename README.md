@@ -2,7 +2,7 @@
 
 [Download the signed Fold APK](downloads/Fold.apk?raw=true) · [SHA-256](downloads/SHA256SUMS)
 
-An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and provides the inbox scan, document picker and CSV writer. No internet permission is requested.
+An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.1 requests no Android permissions.
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">
 
@@ -19,7 +19,7 @@ Choose a UTF-8 CSV or unprotected .xlsx file with headers on the first sheet. Th
 
 Review the totals and skipped count. Possible duplicates with the same date, signed amount and description are unchecked. This can miss duplicates with different descriptions. Edit any saved row to correct its category.
 
-Scan SMS checks up to 1,000 matching messages from the last 90 days after requesting READ_SMS. Scans run on demand only. Android may restrict this permission on sideloaded apps. Paste one alert at a time if scanning is unavailable. The parser uses English transaction keywords and the message receipt date for inbox imports. Bank formats vary. Check the proposed amount and direction before saving. Full SMS bodies are not stored as ledger records.
+Select an individual bank message and choose Share → Fold, or paste one alert into the import screen. Fold cannot read the inbox. Check the date (defaults to today), amount and direction before saving. The parser uses English transaction keywords. Full messages are not saved in the ledger.
 
 ## Build
 

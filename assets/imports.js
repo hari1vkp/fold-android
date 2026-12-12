@@ -15,32 +15,21 @@ function imports() {
       "$('#file').click()",
     ) +
       action(
-        "message-square-text",
-        "Scan bank SMS",
-        "Review recent bank alerts",
-        "smsInfo()",
-      ) +
-      action(
         "clipboard-list",
         "Paste bank SMS",
         "No inbox access needed",
         "pasteSms()",
       ) +
-      "<p>Files and messages stay on your phone. Review entries before saving them.</p>",
+      "<p>You can also select one alert in Messages and choose Share → Fold. Check the date and amount before saving.</p>",
   );
 }
-function smsInfo() {
-  modal(
-    "Scan bank SMS",
-    `<p>Fold needs SMS access to find INR transactions in the last 90 days. It checks up to 1,000 recent matching alerts. Scanning runs only when you request it.</p><p>Only approved entries are saved. You can revoke access under Android Settings → Apps → Fold → Permissions.</p>` +
-      btn("Allow and scan", "scan()", "primary") +
-      btn("Paste a message instead", "pasteSms()", "link"),
-  );
-}
-function scan() {
-  if (!window.Phone) return receive(null);
-  modal("Scanning inbox", '<p id="scanning">Looking for bank alerts…</p>');
-  Phone.scan();
+function sharedSms(text) {
+  if (db !== real) {
+    db = real;
+    go(0);
+  }
+  pasteSms();
+  $("#sms").value = text;
 }
 function pasteSms() {
   modal(
@@ -105,16 +94,9 @@ function bank(date, s) {
   };
 }
 function receive(messages) {
-  if (!messages)
-    return modal(
-      "SMS access unavailable",
-      "<p>Android may restrict inbox access. Paste an alert or choose a spreadsheet instead.</p>" +
-        btn("Paste SMS", "pasteSms()", "primary"),
-    );
-  if (!$("#scanning") && !$("#sms")) return;
   let candidates = messages.map(([d, s]) => bank(d, s)).filter(Boolean);
   if (!candidates.length)
-    return (toast("No supported INR transactions found"), imports());
+    return toast("Check the date and INR transaction message");
   review(candidates, messages.length - candidates.length);
 }
 async function loadFile(f) {

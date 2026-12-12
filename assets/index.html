@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Fold</title
+  ><link rel="stylesheet" href="style.css" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self' file:; script-src 'self' file: 'unsafe-inline'; style-src 'self' file: 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'"
+  />
+  <body>
+    <main></main>
+    <nav></nav>
+    <div id="shade" hidden>
+      <section id="sheet" role="dialog" aria-modal="true"></section>
+    </div>
+    <output hidden></output>
+    <input
+      type="file"
+      id="file"
+      hidden
+      accept=".csv,.xlsx"
+      onchange="
+        loadFile(this.files[0]);
+        this.value = '';
+      "
+    />
+    <script src="icons.js"></script>
+    <script src="csv.js"></script>
+    <script src="excel.js"></script>
+    <script src="imports.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

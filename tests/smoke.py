@@ -146,6 +146,7 @@ for group in ev('groups()'):
  tap_slice(start+part/2)
  assert ev("$('.ring').dataset.selected")==str(group['i'])
  assert ev("$('.ringCenter').textContent.includes(cats[+$('.ring').dataset.selected])")
+ assert ev("getComputedStyle($('.ring g[aria-pressed=true]')).outlineStyle==='none'")
  start+=part
 click('Show total')
 tap_slice(.3)
@@ -158,6 +159,22 @@ tap_slice(.3)
 assert 'Total spent' in a.locator('.ringCenter').inner_text()
 a.get_by_role('button',name='Next category').tap()
 assert ev("$('.ring').dataset.selected==='12'")
+for light in [True, False]:
+ ev("db.light="+str(light).lower()+";go(3)")
+ gym=a.locator('.ring g[data-id="11"]')
+ gym.focus()
+ a.keyboard.press('Enter')
+ assert gym.get_attribute('aria-pressed')=='true'
+ assert gym.evaluate('g=>getComputedStyle(g).outlineStyle')=='none'
+ assert gym.locator('.sliceFocus').evaluate('p=>getComputedStyle(p).stroke')!='none'
+ a.wait_for_timeout(200)
+ a.screenshot(path='/tmp/gym-focus-'+str(light)+'.png')
+ a.keyboard.press('Space')
+ assert gym.get_attribute('aria-pressed')=='false'
+ tap_slice(ev("(()=>{let f=0;for(const g of groups()){if(g.i===11)return (f+g.n/2)/spent; f+=g.n}})()"))
+ assert gym.get_attribute('aria-pressed')=='true'
+ a.wait_for_timeout(200)
+ a.screenshot(path='/tmp/gym-touch-'+str(light)+'.png')
 ev("go(0)")
 ev("openLoans()")
 a.screenshot(path='/tmp/ious.png')

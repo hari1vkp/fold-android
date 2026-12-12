@@ -434,6 +434,14 @@ input[type="checkbox"] {
   fill: none;
   touch-action: manipulation;
 }
+/* WebView draws a rectangular focus outline across the centre of SVG arcs.
+   Use the same arc for keyboard focus and leave its full touch area intact. */
+.ring g[role="button"]:focus {
+  outline: none;
+}
+.ring g:focus-visible .sliceFocus {
+  stroke: var(--ink);
+}
 .ring g {
   cursor: pointer;
 }

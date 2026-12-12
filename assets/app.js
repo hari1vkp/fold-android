@@ -311,7 +311,7 @@ function spendingRing() {
         n === spent
           ? "M128 30 A98 98 0 1 1 128 226 A98 98 0 1 1 128 30"
           : `M${start} A98 98 0 ${n > spent / 2 ? 1 : 0} 1 ${point(total)}`;
-      return `<g role="button" tabindex="0" aria-pressed="false" aria-label="${esc(cats[i] + ", " + money(n) + ", " + share(n))}" data-id="${i}" onclick="selectSlice(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectSlice(${i})}"><path d="${arc}" stroke="${colors[i]}" class="band"/><path d="${arc}" stroke="transparent" stroke-width="48"/></g>`;
+      return `<g role="button" tabindex="0" aria-pressed="false" aria-label="${esc(cats[i] + ", " + money(n) + ", " + share(n))}" data-id="${i}" onclick="selectSlice(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectSlice(${i})}"><path class="sliceFocus" d="${arc}" stroke="none" stroke-width="46" pointer-events="none"/><path d="${arc}" stroke="${colors[i]}" class="band"/><path d="${arc}" stroke="transparent" stroke-width="48"/></g>`;
     })
     .join("");
   return `<div class="ring"><svg viewBox="0 0 256 256" role="group" aria-label="Expenses by category">${slices}</svg><div class="ringCenter" aria-live="polite">${ringCenter()}</div></div><div class="ringControls">${round("chevron-left", "stepSlice(-1)", "Previous category")}<div id="sliceLabel">Explore categories</div>${round("chevron-right", "stepSlice(1)", "Next category")}</div>`;

@@ -2,7 +2,7 @@
 
 [Download the signed Fold APK](downloads/Fold.apk?raw=true) · [SHA-256](downloads/SHA256SUMS)
 
-An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.4 requests no Android permissions.
+An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.4.1 requests no Android permissions.
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">
 
@@ -24,6 +24,7 @@ To organise old expenses, use **Insights → Review Other** for the selected mon
 
 [GitHub tags](https://github.com/hari1vkp/fold-android/tags) preserve source, APK and checksum at each version. Use the newest build for installation. Version 1.0 requested inbox access and was superseded by the permission-free builds.
 
+- [1.4.1](https://github.com/hari1vkp/fold-android/tree/v1.4.1) keeps chart focus highlights on the slice and clear of the centre text.
 - [1.4](https://github.com/hari1vkp/fold-android/tree/v1.4.0) adds interactive spending charts.
 - [1.3](https://github.com/hari1vkp/fold-android/tree/v1.3.0) adds grouped categories, suggestions and bulk review.
 - [1.2](https://github.com/hari1vkp/fold-android/tree/v1.2.0) adds IOUs and custom categories.

@@ -2,9 +2,26 @@
 
 [Download the signed Fold APK](downloads/Fold.apk?raw=true) · [SHA-256](downloads/SHA256SUMS)
 
-An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.2 requests no Android permissions.
+An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.3 requests no Android permissions.
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">
+
+## Fold 1.3
+
+The picker includes 130 expense and 17 income categories. Swipe the group filters or search for a category, merchant or related term. Try petrol, chai, gym, metro, Swiggy or electricity. Star categories for quick access. Creating a custom category is still available by typing its name.
+
+New entries suggest a category as you type until you make a manual choice. Matching uses local keywords and consistent past names. CSV, Excel and shared SMS imports also use matching. Review before saving.
+
+To organise old expenses, use **Insights → Review Other** for the selected month or **Settings → Review Other** for all months. Uncheck any incorrect suggestions and confirm the remaining moves. Entries without a match stay in Other. Edit these individually. This changes only the category.
+
+## Version history
+
+[GitHub tags](https://github.com/hari1vkp/fold-android/tags) preserve source, APK and checksum at each version. Use the newest build for installation. Version 1.0 requested inbox access and was superseded by the permission-free builds.
+
+- [1.3](https://github.com/hari1vkp/fold-android/tree/v1.3.0) adds grouped categories, suggestions and bulk review.
+- [1.2](https://github.com/hari1vkp/fold-android/tree/v1.2.0) adds IOUs and custom categories.
+- [1.1](https://github.com/hari1vkp/fold-android/tree/v1.1.0) replaces inbox scanning with sharing.
+- [1.0](https://github.com/hari1vkp/fold-android/tree/v1.0.0) is the original build.
 
 ## What changed in 1.2
 

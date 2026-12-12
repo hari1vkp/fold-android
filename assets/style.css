@@ -602,3 +602,45 @@ main > .box {
 .mix {
   margin: 4px 0 8px;
 }
+#groupFilters {
+  display: flex;
+  overflow: auto;
+  gap: 7px;
+  flex: none;
+  scrollbar-width: none;
+}
+#groupFilters button {
+  flex: none;
+  border-radius: 20px;
+  background: var(--surface);
+  font-size: 13px;
+  padding: 0 14px;
+  min-height: 36px;
+  margin: 12px 0 0;
+}
+#groupFilters .active {
+  background: #c8bff2;
+  color: #272342;
+}
+.catTitle {
+  color: var(--accent);
+  margin: 16px 0 5px;
+}
+.checkRow {
+  margin: 0;
+}
+.checkRow small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.applyMoves {
+  position: sticky;
+  bottom: 0;
+}
+.applyMoves:disabled {
+  opacity: 0.65;
+}
+.quick .symbol {
+  height: 40px;
+  width: 40px;
+}

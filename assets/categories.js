@@ -56,9 +56,14 @@ function setupCategories() {
   extras.forEach(([label, glyph, incoming], i) =>
     registerCategory(11 + i, label, glyph, incoming),
   );
+  for (const { name, glyph, group } of catalogRows) {
+    if (!cats.includes(name))
+      registerCategory(cats.length, name, glyph, group === "Income");
+  }
   db.custom.forEach(({ name, incoming }, i) =>
     registerCategory(1000 + i, name, "tag", incoming),
   );
+  indexCategories();
 }
 const isIncome = (i) => incomeIds.has(i);
 function selectCat(c) {
@@ -71,6 +76,9 @@ function selectCat(c) {
       ...db.rows.map((r) => r.cat),
       0,
       11,
+      cats.indexOf("Clothing"),
+      cats.indexOf("Household"),
+      cats.indexOf("Transport"),
       1,
       2,
       3,
@@ -83,17 +91,18 @@ function selectCat(c) {
     ]),
   ]
     .filter((i) => isIncome(i) === isIncome(c))
-    .slice(0, 4);
+    .slice(0, 8);
   $("#categories").innerHTML =
-    `<div class="between"><h3>Category</h3>${btn("All categories" + icon("chevron-right"), "openCats()", "link")}</div><div class="grid quick">${list.map((i) => btn(symbol(i) + esc(cats[i]), `selectCat(${i})`, c === i ? "on" : "")).join("")}</div>`;
+    `<div class="between"><h3>${!categoryPinned && !draft.id && matchCategory($("#name").value, isIncome(c)) === c ? "Suggested category" : "Category"}</h3>${btn("All categories" + icon("chevron-right"), "openCats()", "link")}</div><div id="hint"></div><div class="grid quick">${list.map((i) => btn(symbol(i) + esc(cats[i]), `chooseCategory(${i})`, c === i ? "on" : "")).join("")}</div>`;
 }
 function openCats(manage = false) {
   let el = $("#picker");
-  el.innerHTML = `<div class="between"><h2>${manage ? "Categories" : "Choose category"}</h2>${round("x", "closeCats()", "Close categories")}</div>${manage ? '<div id="kind"></div>' : ""}<input id="catSearch" maxlength="32" placeholder="Find or create a category" oninput="catList()"><div id="catList"></div>`;
+  el.innerHTML = `<div class="between"><h2>${manage ? "Categories" : "Choose category"}</h2>${round("x", "closeCats()", "Close categories")}</div>${manage ? '<div id="kind"></div>' : ""}<input id="catSearch" maxlength="32" placeholder="Find or create a category" oninput="catList()"><div id="groupFilters"></div><div id="catList"></div>`;
   el.hidden = false;
   catKind(manage ? 0 : +isIncome(draft.cat));
 }
 function catKind(i) {
+  catGroup = "";
   $("#picker").dataset.income = i;
   if ($("#kind"))
     $("#kind").innerHTML = tabs(["Expenses", "Income"], i, "catKind");
@@ -104,36 +113,57 @@ function closeCats() {
   $("#picker").innerHTML = "";
   if ($("#categories")) selectCat(draft.cat);
 }
+let catGroup = "";
+function filterGroup(index) {
+  catGroup = Object.keys(catalog)[index] || "";
+  $("#catSearch").value = "";
+  catList();
+}
 function catList() {
-  let incoming = +$("#picker").dataset.income,
-    q = $("#catSearch").value.trim().toLowerCase();
-  let ids = cats
-    .map((_, i) => i)
-    .filter(
-      (i) => +isIncome(i) === incoming && cats[i].toLowerCase().includes(q),
-    );
-  let html =
-    q && !cats.some((c) => c.toLowerCase() === q)
-      ? btn(
-          icon("plus") + "Create “" + esc($("#catSearch").value.trim()) + "”",
-          "newCat()",
-          "primary",
-        )
-      : "";
-  for (let fav of [true, false]) {
-    let subset = ids.filter((i) => db.favs.includes(i) === fav);
-    if (!subset.length) continue;
-    html +=
-      `<small class="catTitle">${fav ? "Favourites" : "All categories"}</small>` +
-      subset
-        .map(
-          (i) =>
-            `<div class="row catRow">${btn(symbol(i) + esc(cats[i]), $("#kind") ? `toggleFav(${i})` : `selectCat(${i});closeCats()`, "grow")}${btn(icon("star"), `toggleFav(${i})`, fav ? "star selected" : "star", fav ? "Unfavourite" : "Favourite")}</div>`,
-        )
-        .join("");
+  const incoming = !!+$("#picker").dataset.income,
+    raw = $("#catSearch").value.trim(),
+    q = norm(raw);
+  const list = indexed.filter(
+    ({ id, group, terms }) =>
+      isIncome(id) === incoming &&
+      (q ? terms.some((t) => t.includes(q)) : !catGroup || group === catGroup),
+  );
+  $("#groupFilters").innerHTML =
+    incoming || q
+      ? ""
+      : btn("All", "filterGroup(-1)", !catGroup ? "active" : "") +
+        Object.keys(catalog)
+          .slice(0, -1)
+          .map((s, i) =>
+            btn(s, "filterGroup(" + i + ")", s === catGroup ? "active" : ""),
+          )
+          .join("");
+  const buckets = new Map([
+    ["Favourites", []],
+    ["Custom", []],
+    ...Object.keys(catalog).map((k) => [k, []]),
+  ]);
+  for (const { id, group } of list) {
+    const fav = db.favs.includes(id);
+    buckets
+      .get(fav ? "Favourites" : group)
+      .push(
+        `<div class="row catRow">${btn(symbol(id) + esc(cats[id]), $("#kind") ? `toggleFav(${id})` : `chooseCategory(${id});closeCats()`, "grow")}${btn(icon("star"), `toggleFav(${id})`, fav ? "star selected" : "star", fav ? "Unfavourite" : "Favourite")}</div>`,
+      );
   }
+  const html = [...buckets]
+    .filter(([, items]) => items.length)
+    .map(
+      ([group, items]) => `<h3 class="catTitle">${group}</h3>${items.join("")}`,
+    )
+    .join("");
+  const create =
+    q && !cats.some((c) => norm(c) === q)
+      ? btn(icon("plus") + "Create “" + esc(raw) + "”", "newCat()", "primary")
+      : "";
   $("#catList").innerHTML =
-    html || "<p>That name is in use for the other transaction type.</p>";
+    html + create || "<p>No matching categories for this type.</p>";
+  $("#catList").scrollTop = 0;
 }
 function toggleFav(i) {
   db.favs = db.favs.includes(i)
@@ -151,7 +181,7 @@ function newCat() {
   save();
   if ($("#kind")) catList();
   else {
-    selectCat(i);
+    chooseCategory(i);
     closeCats();
   }
 }

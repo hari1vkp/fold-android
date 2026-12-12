@@ -43,22 +43,16 @@ function pasteSms() {
   );
 }
 function guess(name, incoming, category = "") {
-  let i = cats.findIndex((s) => s?.toLowerCase() === category.toLowerCase());
-  if (i >= 0 && isIncome(i) === incoming) return i;
-  if (incoming) return /salary|payroll/i.test(name) ? 8 : 10;
-  if (/gym|fitness|cult.fit/i.test(name + " " + category)) return 11;
-  if (/\brent\b/i.test(name + " " + category)) return 12;
-  if (/petrol|diesel|fuel/i.test(name + " " + category)) return 13;
-  let hit = [
-    /food|cafe|coffee|restaurant|swiggy|zomato|lunch|dinner/i,
-    /uber|ola\b|metro|petrol|fuel|irctc|travel|rapido/i,
-    /amazon|myntra|flipkart|shopping/i,
-    /mart|grocer|blinkit|zepto|bigbasket/i,
-    /bill|airtel|electric|rent|recharge/i,
-    /movie|netflix|spotify|cinema/i,
-    /hospital|pharma|medic|health/i,
-  ].findIndex((re) => re.test(name + " " + category));
-  return hit < 0 ? 7 : hit;
+  const label = norm(category);
+  const exact = indexed.find(
+    ({ id, terms }) => isIncome(id) === incoming && terms[0] === label,
+  );
+  if (exact && ![7, 10].includes(exact.id)) return exact.id;
+  return (
+    matchCategory(name, incoming) ??
+    matchCategory(category, incoming) ??
+    (incoming ? 10 : 7)
+  );
 }
 function bank(date, s) {
   if (

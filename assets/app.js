@@ -278,10 +278,11 @@ function breakdown() {
 function category(i) {
   modal(
     esc(cats[i]),
-    rows
-      .filter((r) => r.cat === i)
-      .map(item)
-      .join(""),
+    (i === 7 ? otherAction() : "") +
+      rows
+        .filter((r) => r.cat === i)
+        .map(item)
+        .join(""),
   );
 }
 function insights() {
@@ -291,6 +292,7 @@ function insights() {
   );
   return (
     budget() +
+    (rows.some((r) => r.cat === 7) ? otherAction() : "") +
     (!spent
       ? "<p>Expense categories will appear here when you record spending.</p>" +
         btn("Add expense", "edit()", "primary")
@@ -340,6 +342,7 @@ function done() {
 
 let draft;
 function edit(id) {
+  categoryPinned = false;
   draft = {
     ...(db.rows.find((r) => r.id === id) || {
       date: month === today().slice(0, 7) ? today() : month + "-01",
@@ -350,12 +353,17 @@ function edit(id) {
   };
   modal(
     id ? "Edit transaction" : "Add transaction",
-    `<div id="types"></div><input aria-label="Amount in rupees" class="money" id="amt" inputmode="decimal" placeholder="₹0" value="${id ? Math.abs(draft.amount) / 100 : ""}"><input id="name" placeholder="Merchant or description" maxlength="100" value="${esc(draft.name)}"><div id="categories" style="margin-top:12px"></div><label>Date<input type="date" id="date" value="${draft.date}"></label><input id="note" maxlength="300" placeholder="Note (optional)" value="${esc(draft.note)}">${btn(id ? "Save changes" : "Save transaction", "commit()", "primary")}${id ? btn(icon("trash-2") + "Delete transaction", "removeEntry()", "link bad") : btn("Import from SMS or file", "imports()", "link")}`,
+    `<div id="types"></div><input aria-label="Amount in rupees" class="money" id="amt" inputmode="decimal" placeholder="₹0" value="${id ? Math.abs(draft.amount) / 100 : ""}"><input id="name" oninput="suggestEntry()" placeholder="Merchant or description" maxlength="100" value="${esc(draft.name)}"><div id="categories" style="margin-top:12px"></div><label>Date<input type="date" id="date" value="${draft.date}"></label><input id="note" maxlength="300" placeholder="Note (optional)" value="${esc(draft.note)}">${btn(id ? "Save changes" : "Save transaction", "commit()", "primary")}${id ? btn(icon("trash-2") + "Delete transaction", "removeEntry()", "link bad") : btn("Import from SMS or file", "imports()", "link")}`,
   );
   selectCat(draft.cat);
+  suggestEntry();
 }
 function setType(i) {
-  if (isIncome(draft.cat) !== !!i) selectCat(i ? 8 : 0);
+  if (isIncome(draft.cat) !== !!i) {
+    categoryPinned = false;
+    selectCat(i ? 8 : 0);
+    suggestEntry();
+  }
 }
 function commit() {
   let v = paise($("#amt").value),
@@ -392,7 +400,7 @@ function removeEntry() {
 function settings() {
   modal(
     "Settings",
-    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
+    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("tag", "Review Other", "Find matches across all months", "reviewOther(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
   );
 }
 function action(i, s, info, f) {

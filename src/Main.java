@@ -18,6 +18,10 @@ public class Main extends Activity {
   public void onCreate(Bundle state) {
     super.onCreate(state);
     web = new WebView(this);
+    if (protectedApp()) {
+      web.setVisibility(View.INVISIBLE);
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
     web.setBackgroundColor(0xff151519);
     android.widget.FrameLayout root = new android.widget.FrameLayout(this);
     root.addView(web);
@@ -70,7 +74,13 @@ public class Main extends Activity {
           startActivityForResult(
             new Intent(Intent.ACTION_OPEN_DOCUMENT)
               .addCategory(Intent.CATEGORY_OPENABLE)
-              .setType("*/*"),
+              .setType(
+                java.util.Arrays.asList(params.getAcceptTypes()).contains(
+                  "image/*"
+                )
+                  ? "image/*"
+                  : "*/*"
+              ),
             4
           );
           return true;
@@ -92,10 +102,23 @@ public class Main extends Activity {
   protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
     setIntent(intent);
-    if (ready) handleShare(intent);
+    if (ready && unlocked) handleShare(intent);
   }
 
   private void handleShare(Intent intent) {
+    if (!unlocked) return;
+    if (
+      "app.fold.ADD".equals(intent.getAction()) ||
+      "app.fold.RULES".equals(intent.getAction())
+    ) {
+      setIntent(new Intent(this, Main.class));
+      web.evaluateJavascript(
+        "db=real;month=today().slice(0,7);go(0);" +
+          ("app.fold.ADD".equals(intent.getAction()) ? "edit()" : "rules()"),
+        null
+      );
+      return;
+    }
     if (
       !Intent.ACTION_SEND.equals(intent.getAction()) ||
       !"text/plain".equals(intent.getType())
@@ -106,7 +129,200 @@ public class Main extends Activity {
     web.evaluateJavascript("sharedSms(" + JSONObject.quote(text) + ")", null);
   }
 
+  boolean prompting, unlocked;
+  String pendingKey, pendingSalt;
+  int pendingDays;
+
+  boolean protectedApp() {
+    return Tasks.prefs(this).getBoolean("locked", false);
+  }
+
+  void showLedger() {
+    prompting = false;
+    unlocked = true;
+    web.setVisibility(View.VISIBLE);
+    if (ready) {
+      web.evaluateJavascript("resumeFold()", null);
+      handleShare(getIntent());
+    }
+  }
+
+  protected void onStop() {
+    super.onStop();
+    if (protectedApp()) {
+      unlocked = false;
+      web.setVisibility(View.INVISIBLE);
+    }
+  }
+
+  protected void onResume() {
+    super.onResume();
+    if (prompting) return;
+    if (!protectedApp() || unlocked) {
+      showLedger();
+      return;
+    }
+    prompting = true;
+    if (Build.VERSION.SDK_INT >= 30) {
+      new android.hardware.biometrics.BiometricPrompt.Builder(this)
+        .setTitle("Unlock Fold")
+        .setAllowedAuthenticators(
+          android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG |
+            android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        )
+        .build()
+        .authenticate(
+          new CancellationSignal(),
+          getMainExecutor(),
+          new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+            public void onAuthenticationSucceeded(
+              android.hardware.biometrics.BiometricPrompt.AuthenticationResult r
+            ) {
+              showLedger();
+            }
+
+            public void onAuthenticationError(int code, CharSequence msg) {
+              finish();
+            }
+          }
+        );
+    } else {
+      Intent auth = getSystemService(
+        KeyguardManager.class
+      ).createConfirmDeviceCredentialIntent("Unlock Fold", null);
+      if (auth != null) startActivityForResult(auth, 30);
+      else finish();
+    }
+  }
+
+  public void onRequestPermissionsResult(
+    int req,
+    String[] permissions,
+    int[] results
+  ) {
+    if (req == 28) {
+      boolean granted = results.length > 0 && results[0] == 0;
+      Tasks.prefs(this).edit().putBoolean("alerts", granted).apply();
+      web.evaluateJavascript("rules()", null);
+      showStatus(
+        granted
+          ? "Reminders enabled"
+          : "Allow notifications in Android settings"
+      );
+    }
+  }
+
   public class Bridge {
+
+    @JavascriptInterface
+    public boolean locked() {
+      return protectedApp();
+    }
+
+    @JavascriptInterface
+    public void lock(boolean on) {
+      runOnUiThread(() -> {
+        if (on && !getSystemService(KeyguardManager.class).isDeviceSecure()) {
+          showStatus("Set an Android PIN or password first");
+          return;
+        }
+        Tasks.prefs(Main.this).edit().putBoolean("locked", on).apply();
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        web.evaluateJavascript("settings()", null);
+      });
+    }
+
+    @JavascriptInterface
+    public boolean alerts() {
+      return Tasks.prefs(Main.this).getBoolean("alerts", false);
+    }
+
+    @JavascriptInterface
+    public void remind() {
+      runOnUiThread(() -> {
+        Tasks.schedule(Main.this);
+        if (
+          !alerts() &&
+          Build.VERSION.SDK_INT >= 33 &&
+          checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
+        ) {
+          requestPermissions(
+            new String[] { "android.permission.POST_NOTIFICATIONS" },
+            28
+          );
+          return;
+        }
+        boolean enabled = !alerts();
+        Tasks.prefs(Main.this).edit().putBoolean("alerts", enabled).apply();
+        web.evaluateJavascript("rules()", null);
+        showStatus(enabled ? "Reminders enabled" : "Reminders off");
+      });
+    }
+
+    @JavascriptInterface
+    public void due(long millis) {
+      Tasks.prefs(Main.this).edit().putLong("due", millis).apply();
+    }
+
+    @JavascriptInterface
+    public void chooseSchedule(String raw, String salt, int days) {
+      runOnUiThread(() -> {
+        pendingKey = raw;
+        pendingSalt = salt;
+        pendingDays = days;
+        startActivityForResult(
+          new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .addFlags(
+              Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, "Fold-scheduled.json"),
+          29
+        );
+      });
+    }
+
+    @JavascriptInterface
+    public int cadence() {
+      return Tasks.prefs(Main.this).getInt("days", 0);
+    }
+
+    @JavascriptInterface
+    public String lastSaved() {
+      SharedPreferences p = Tasks.prefs(Main.this);
+      long last = p.getLong("last", 0);
+      return p.getString(
+        "error",
+        last == 0
+          ? "Awaiting first backup"
+          : "Last saved " +
+              java.text.DateFormat.getDateTimeInstance().format(
+                new java.util.Date(last)
+              )
+      );
+    }
+
+    @JavascriptInterface
+    public void stage(String json, boolean now) {
+      Tasks.queue.execute(() -> {
+        Tasks.capture(Main.this, json);
+        if (now) {
+          Tasks.publish(Main.this, true);
+          showStatus(lastSaved());
+        }
+      });
+    }
+
+    @JavascriptInterface
+    public void unschedule() {
+      Tasks.queue.execute(() -> {
+        Tasks.disable(Main.this);
+        showStatus("Scheduled backups disabled");
+      });
+    }
 
     @JavascriptInterface
     public void theme(boolean light) {
@@ -165,6 +381,28 @@ public class Main extends Activity {
   }
 
   protected void onActivityResult(int request, int result, Intent data) {
+    if (request == 30) {
+      if (result == RESULT_OK) showLedger();
+      else finish();
+      return;
+    }
+    if (request == 29) {
+      String raw = pendingKey,
+        salt = pendingSalt;
+      int days = pendingDays;
+      pendingKey = null;
+      pendingSalt = null;
+      if (result != RESULT_OK || data == null || raw == null) return;
+      Tasks.queue.execute(() -> {
+        try {
+          Tasks.configure(this, data.getData(), raw, salt, days);
+          runOnUiThread(() -> web.evaluateJavascript("syncDevice(true)", null));
+        } catch (Exception e) {
+          showStatus("Choose a file provider with persistent write access");
+        }
+      });
+      return;
+    }
     if (request == 4) {
       if (chooser != null) chooser.onReceiveValue(
         result == RESULT_OK &&

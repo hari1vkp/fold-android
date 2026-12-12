@@ -87,6 +87,9 @@ function loanEdit(id) {
     `<div id="directions"></div><input class="money" id="principal" inputmode="decimal" placeholder="₹0" aria-label="Original amount" value="${l.amount ? l.amount / 100 : ""}"><label>Person<input id="person" placeholder="Name" maxlength="60" value="${esc(l.person)}"></label><label>What for?<input id="reason" placeholder="Optional note" maxlength="160" value="${esc(l.reason)}"></label><label>Start date<input type="date" id="start" value="${l.date}" max="${today()}"></label><label>Due date (optional)<input type="date" id="due" value="${l.due || ""}"></label>${btn(id ? "Save changes" : "Save IOU", "saveLoan()", "primary")}`,
   );
   changeDirection(+l.owed);
+  if (l.splitAccount)
+    $("#directions").innerHTML =
+      "<p>They owe me · Repayments return to the original account.</p>";
 }
 function changeDirection(i) {
   loanDraft.owed = !!i;

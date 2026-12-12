@@ -2,9 +2,33 @@
 
 [Download the signed Fold APK](downloads/Fold.apk?raw=true) · [SHA-256](downloads/SHA256SUMS)
 
-An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.5 requests no Android permissions.
+An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. See Device settings below for the optional Android features in 1.6.
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">
+
+## Fold 1.6
+
+Use the four-square **Money tools** button on Home or open Settings → Money tools.
+
+- **Accounts** tracks cash, bank and UPI manually. Choose an opening balance, tag new transactions or assign past ones, and transfer between accounts. Existing rows remain unassigned until edited. For UPI paid from a bank, use the linked bank to avoid double-counting.
+- **Recurring expenses** posts due entries on launch or resume. Choose weekly, monthly or yearly. Monthly dates clamp to the end of shorter months and return to the original day when possible. This records ledger entries only. Optional Android notification reminders check for the next due date periodically.
+- **Split a bill** assumes you paid and splits equally. Your share is spending, including any spare paise. The rest becomes an IOU per friend. Payments on those IOUs return to the original account. Normal standalone IOUs remain separate.
+- **Category budgets** apply to the selected month. **Compare spending** shows six months or years against the selected month or year. Incomplete periods use recorded totals to date.
+- **Savings goals** track manually entered contributions separately from cash balances.
+- **Scan receipt** accepts a photo of a printed English receipt. The bundled OCR worker runs locally, filling in a draft for verification. No receipt image is added to the ledger.
+
+<img src="docs/tools.png" width="300" alt="Money tools in Fold">
+
+### Device settings
+
+- **App lock** is optional. Enable an Android screen lock first. Android 11+ supports strong biometrics or the system credential. Older supported devices use their system credential. Locking hides the app on stop and disables screenshots. This is an access gate. Local WebView storage remains app-private.
+- **Scheduled backup** writes an encrypted snapshot daily or weekly to a dedicated document. Choose a provider supporting persistent write access and replacement, such as a compatible Drive provider or a local folder. Check the first save and retain an independent manual backup. JobScheduler timings depend on battery, device and provider availability. A password-derived key is wrapped by Android Keystore. Keep your password to restore elsewhere. Device lock and scheduled-file access are device-specific.
+- **Widget** is available in the Android launcher widget picker under Fold. Long press the home screen and add the quick expense widget to start an entry.
+- Android permissions support biometric authentication, optional reminder notifications and persisting scheduled work after reboot. Fold has no Internet, SMS, camera or broad storage permissions.
+
+### OCR dependencies
+
+The bundled engine uses tesseract.js-core 6.0.0 (Apache 2.0) and English trained data from @tesseract.js-data/eng 1.0.0. To regenerate the worker after installing those dependencies, run `python tools/engine.py path/to/node_modules`. The APK build uses the committed engine without npm or a runtime network connection.
 
 ## Fold 1.5
 
@@ -36,6 +60,7 @@ To organise old expenses, use **Insights → Review Other** for the selected mon
 
 [GitHub tags](https://github.com/hari1vkp/fold-android/tags) preserve source, APK and checksum at each version. Use the newest build for installation. Version 1.0 requested inbox access and was superseded by the permission-free builds.
 
+- [1.6](https://github.com/hari1vkp/fold-android/tree/v1.6.0) adds money tools, scheduled backups, lock, receipt OCR and the quick-add widget.
 - [1.5](https://github.com/hari1vkp/fold-android/tree/v1.5.0) adds encrypted Drive backups, restore and bulk expenses.
 - [1.4.1](https://github.com/hari1vkp/fold-android/tree/v1.4.1) keeps chart focus highlights on the slice and clear of the centre text.
 - [1.4](https://github.com/hari1vkp/fold-android/tree/v1.4.0) adds interactive spending charts.
@@ -86,7 +111,7 @@ The first build creates a signing key if absent. Keep the keystore and password 
 
 ## Interface tests
 
-Serve the assets directory using `python -m http.server 3000 --bind 127.0.0.1 -d assets`. With Python Playwright, openpyxl and Chromium installed, run `python tests/smoke.py`. This exercises browser-side logic. Verify native permissions, the system picker, system bars and back navigation on Android separately.
+Serve the assets directory using `python -m http.server 3000 --bind 127.0.0.1 -d assets`. With Python Playwright, openpyxl, Pillow, DejaVu Sans Mono and Chromium installed, run `python tests/smoke.py`. This exercises browser-side logic. Verify native permissions, the system picker, system bars and back navigation on Android separately.
 
 ## Assets
 

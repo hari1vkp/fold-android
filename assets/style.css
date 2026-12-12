@@ -794,3 +794,34 @@ main > .box {
     font-size: 12px;
   }
 }
+.planCard {
+  padding: 12px 0;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.planCard button {
+  flex-direction: column;
+  gap: 2px;
+  align-items: start;
+}
+.planCard b {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.receipt {
+  margin: 12px 0;
+  color: var(--accent);
+}
+.receipt p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#sheet .box h3 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#sheet .box .between {
+  flex-wrap: wrap;
+}

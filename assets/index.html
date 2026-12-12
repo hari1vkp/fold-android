@@ -7,7 +7,7 @@
   ><link rel="stylesheet" href="style.css" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self' file:; script-src 'self' file: 'unsafe-inline'; style-src 'self' file: 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    content="default-src 'self' file:; script-src 'self' file: 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' file: 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'"
   />
   <body>
     <main></main>
@@ -46,6 +46,19 @@
     />
     <script src="bulk.js"></script>
     <script src="backup.js"></script>
+    <input
+      type="file"
+      id="photo"
+      hidden
+      accept="image/*"
+      onchange="
+        readReceipt(this.files[0]);
+        this.value = '';
+      "
+    />
+    <script src="ocr.js"></script>
+    <script src="planner.js"></script>
+    <script src="device.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

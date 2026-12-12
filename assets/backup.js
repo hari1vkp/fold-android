@@ -6,6 +6,14 @@ function drive(importOnly = false) {
   modal(
     importOnly ? "Import from Google Drive" : "Google Drive backup",
     "<p>In the Android file picker, open the menu and select Drive. If Drive is missing, install Google Drive and sign in. You can also choose a local folder.</p>" +
+      (!importOnly && window.Phone
+        ? action(
+            "repeat",
+            "Scheduled backup",
+            "Daily or weekly",
+            "scheduleInfo()",
+          )
+        : "") +
       (importOnly
         ? ""
         : action(
@@ -28,7 +36,7 @@ const passwordField = (id, label) =>
 function createBackup() {
   modal(
     "Back up to Google Drive",
-    "<p>Save all transactions, budgets, IOUs, repayments, categories, favourites and theme. Keep your password safe. Fold cannot recover it.</p>" +
+    "<p>Save all transactions, budgets, IOUs, repayments, categories, accounts, transfers, recurring expenses, goals, favourites and theme. Device lock and backup schedules stay on this device. Keep your password safe. Fold cannot recover it.</p>" +
       passwordField("secret", "Backup password · 8 or more characters") +
       passwordField("repeatSecret", "Confirm password") +
       btn("Choose save location", "encryptLedger()", "primary"),
@@ -46,7 +54,7 @@ function decode64(str) {
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   return bytes;
 }
-async function backupKey(password, salt) {
+async function backupKey(password, salt, extractable = false) {
   const base = await crypto.subtle.importKey(
     "raw",
     encoder.encode(password),
@@ -58,7 +66,7 @@ async function backupKey(password, salt) {
     { name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 },
     base,
     { name: "AES-GCM", length: 256 },
-    false,
+    extractable,
     ["encrypt", "decrypt"],
   );
 }
@@ -179,6 +187,7 @@ function validateLedger(d) {
       check(date(p.date) && p.date >= l.date && amount(p.amount));
     check(sum(l.payments) <= l.amount);
   }
+  validatePlan(d, validCat, date, amount, check);
   return d;
 }
 async function openDriveFile(file) {
@@ -248,12 +257,15 @@ function previewRestore(next, created) {
     Object.keys(d.limits).length,
     d.custom.length,
     d.favs.length,
+    d.accounts?.length || 0,
+    d.rules?.length || 0,
+    d.goals?.length || 0,
   ];
   const now = metrics(real),
     after = metrics(next);
   modal(
     "Restore backup?",
-    `<p>Saved ${new Date(created).toLocaleString("en-IN")}</p><table class="restore"><thead><tr><th>Records</th><th>Current</th><th>Backup</th></tr></thead><tbody>${["Transactions", "IOUs", "Repayments", "Budgets", "Custom categories", "Favourites"].map((label, i) => `<tr><td>${label}</td><td>${now[i]}</td><td>${after[i]}</td></tr>`).join("")}</tbody></table><p>This replaces all local records and your theme. Changes made since the backup will be lost. Back up your current ledger first if you want to keep it.</p><button class="primary" id="replace">Replace local data</button>` +
+    `<p>Saved ${new Date(created).toLocaleString("en-IN")}</p><table class="restore"><thead><tr><th>Records</th><th>Current</th><th>Backup</th></tr></thead><tbody>${["Transactions", "IOUs", "Repayments", "Budgets", "Custom categories", "Favourites", "Accounts", "Schedules", "Goals"].map((label, i) => `<tr><td>${label}</td><td>${now[i]}</td><td>${after[i]}</td></tr>`).join("")}</tbody></table><p>This replaces all local records and your theme. Changes made since the backup will be lost. Back up your current ledger first if you want to keep it.</p><button class="primary" id="replace">Replace local data</button>` +
       btn("Cancel", "hide()", "link"),
   );
   $("#replace").onclick = () => {
@@ -263,6 +275,7 @@ function previewRestore(next, created) {
       return toast("Not enough storage. Nothing changed.");
     }
     db = real = next;
+    syncDevice();
     month = today().slice(0, 7);
     loanFilter = 0;
     pending = [];

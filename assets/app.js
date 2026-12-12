@@ -103,6 +103,7 @@ function save() {
       toast("Storage full. Changes were not saved.");
       throw Error("No storage");
     }
+  syncDevice();
 }
 function toast(s) {
   let el = $("output");
@@ -112,6 +113,7 @@ function toast(s) {
   timer = setTimeout(() => (el.hidden = true), 3100);
 }
 function modal(title, body) {
+  $("output").hidden = true;
   $("#shade").hidden = false;
   $("#sheet").innerHTML =
     `<div class="between"><h2>${title}</h2>${round("x", "hide()", "Close")}</div>` +
@@ -165,6 +167,7 @@ function months(y = +month.slice(0, 4)) {
 }
 const sum = (arr) => arr.reduce((n, r) => n + r.amount, 0);
 function render() {
+  planDefaults(db);
   setupCategories();
   document.body.classList.toggle("light", db.light);
   window.Phone?.theme(db.light);
@@ -191,7 +194,7 @@ function render() {
     (db !== real
       ? btn("Sample ledger · Exit preview", "db=real;go(0)", "sampleExit")
       : "") +
-    `<header><h1>${tab ? titles[tab] : '<svg viewBox="0 0 62 56" fill="currentColor"><path d="M0 56V14L14 0H62L47 15H16V41Z"/><path opacity=".65" d="M16 41L32 25H52L36 41Z"/></svg>Fold'}</h1><div class="row">${tab === 4 ? round("settings-2", "settings()", "Settings") : tab ? pick() : round("download", "imports()", "Import expenses") + round("settings-2", "settings()", "Settings")}</div></header>` +
+    `<header><h1>${tab ? titles[tab] : '<svg viewBox="0 0 62 56" fill="currentColor"><path d="M0 56V14L14 0H62L47 15H16V41Z"/><path opacity=".65" d="M16 41L32 25H52L36 41Z"/></svg>Fold'}</h1><div class="row">${tab === 4 ? round("settings-2", "settings()", "Settings") : tab ? pick() : round("layout-grid", "plan()", "Money tools") + round("download", "imports()", "Import expenses") + round("settings-2", "settings()", "Settings")}</div></header>` +
     [home, activity, null, insights, loans][tab]();
   if (tab === 1) list();
 }
@@ -200,6 +203,7 @@ function home() {
   return (
     `<div class="hero">${pick()}<div style="font-size:13px;margin:5px 0 3px">Monthly balance</div><div class="amount" style="font-size:min(${Math.min(10, 105 / money(net).length)}vw,46px)">${money(net)}</div><div class="pair">${["Income", "Expenses"].map((v, i) => `<div class="metric"><span>${icon(i ? "arrow-up-right" : "arrow-down-left")}${v}</span><b>${money(i ? spent : income)}</b></div>`).join("")}</div></div>` +
     progress() +
+    planCard() +
     spendingStrip() +
     `<div class="between title"><h2>IOUs</h2>${btn("All months" + icon("chevron-right"), "openLoans()", "link")}</div>` +
     loanSummary() +
@@ -351,6 +355,7 @@ function stepSlice(delta) {
 function insights() {
   return (
     budget() +
+    `<div class="between">${btn("Compare periods", "compare()", "link")}${btn("Category budgets", "caps()", "link")}</div>` +
     (rows.some((r) => r.cat === 7) ? otherAction() : "") +
     (!spent
       ? "<p>Expense categories will appear here when you record spending.</p>" +
@@ -412,7 +417,7 @@ function edit(id) {
   };
   modal(
     id ? "Edit transaction" : "Add transaction",
-    `<div id="types"></div><input aria-label="Amount in rupees" class="money" id="amt" inputmode="decimal" placeholder="₹0" value="${id ? Math.abs(draft.amount) / 100 : ""}"><input id="name" oninput="suggestEntry()" placeholder="Merchant or description" maxlength="100" value="${esc(draft.name)}"><div id="categories" style="margin-top:12px"></div><label>Date<input type="date" id="date" value="${draft.date}"></label><input id="note" maxlength="300" placeholder="Note (optional)" value="${esc(draft.note)}">${btn(id ? "Save changes" : "Save transaction", "commit()", "primary")}${id ? btn(icon("trash-2") + "Delete transaction", "removeEntry()", "link bad") : btn("Import from SMS or file", "imports()", "link")}`,
+    `<div id="types"></div><input aria-label="Amount in rupees" class="money" id="amt" inputmode="decimal" placeholder="₹0" value="${id ? Math.abs(draft.amount) / 100 : ""}"><input id="name" oninput="suggestEntry()" placeholder="Merchant or description" maxlength="100" value="${esc(draft.name)}"><div id="categories" style="margin-top:12px"></div><label>Date<input type="date" id="date" value="${draft.date}"></label>${db.accounts.length ? accountSelect("account", draft.account) : ""}<input id="note" maxlength="300" placeholder="Note (optional)" value="${esc(draft.note)}">${btn(id ? "Save changes" : "Save transaction", "commit()", "primary")}${id ? btn(icon("trash-2") + "Delete transaction", "removeEntry()", "link bad") : btn("Import from SMS or file", "imports()", "link")}`,
   );
   if (!id) {
     $("#sheet h2").insertAdjacentHTML(
@@ -442,6 +447,7 @@ function commit() {
     date,
     name: $("#name").value.trim() || cats[draft.cat],
     note: $("#note").value.trim(),
+    account: $("#account")?.value || "",
   };
   if (draft.id) db.rows[db.rows.findIndex((r) => r.id === draft.id)] = next;
   else db.rows.unshift({ ...next, id: key() });
@@ -466,7 +472,7 @@ function removeEntry() {
 function settings() {
   modal(
     "Settings",
-    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${db === real ? action("cloud", "Google Drive backup", "Save or restore your full ledger", "drive()") : ""}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("tag", "Review Other", "Find matches across all months", "reviewOther(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
+    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("layout-grid", "Money tools", "Accounts, schedules, splits and goals", "plan()")}${db === real ? deviceActions() : ""}${db === real ? action("cloud", "Google Drive backup", "Save or restore your full ledger", "drive()") : ""}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("tag", "Review Other", "Find matches across all months", "reviewOther(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
   );
 }
 function action(i, s, info, f) {
@@ -494,6 +500,7 @@ function csvExport() {
       Type: r.amount < 0 ? "Expense" : "Income",
       Category: cats[r.cat],
       Note: r.note,
+      Account: db.accounts.find((a) => a.id === r.account)?.name || "",
     })),
     { escapeFormulae: /^[=+@\t\r]|^-(?!\d)/ },
   );
@@ -554,4 +561,7 @@ function sample() {
   };
   go(0);
 }
+planDefaults(db);
+processRules();
 render();
+syncDevice();

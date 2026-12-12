@@ -8,12 +8,13 @@ function imports() {
   }
   modal(
     "Import transactions",
-    action(
-      "clipboard-list",
-      "Bulk expenses",
-      "Enter several rows or paste a list",
-      "bulk()",
-    ) +
+    action("camera", "Scan receipt", "Read a photo offline", "scanReceipt()") +
+      action(
+        "clipboard-list",
+        "Bulk expenses",
+        "Enter several rows or paste a list",
+        "bulk()",
+      ) +
       action(
         "cloud",
         "Import from Google Drive",
@@ -238,8 +239,10 @@ function mapRows() {
   if (!parsed.length) return toast("No valid rows. Check dates and amounts.");
   review(parsed, table.length - 1 - parsed.length, true);
 }
+let importAccount = "";
 let skipped, fromSheet, batchForm;
 function review(items, missed, sheet = false, form = null) {
+  importAccount = "";
   batchForm = form;
   let fingerprint = (r) =>
     [r.date, r.amount, r.name.trim().toLowerCase()].join("|");
@@ -258,7 +261,7 @@ function showPage(n) {
   let start = page * 40;
   modal(
     batchForm ? "Review expenses" : "Review import",
-    `<small>${pending.length} found · ${skipped} skipped · ${pending.filter((t) => t.duplicate).length} possible duplicates</small><div class="between">${btn("Select new", "mark(true)", "link")}${btn("Clear all", "mark(false)", "link")}${fromSheet ? btn("Columns", "mapping()", "link") : ""}</div><div id="summary"></div>${pending
+    `<small>${pending.length} found · ${skipped} skipped · ${pending.filter((t) => t.duplicate).length} possible duplicates</small><div class="between">${btn("Select new", "mark(true)", "link")}${btn("Clear all", "mark(false)", "link")}${fromSheet ? btn("Columns", "mapping()", "link") : ""}</div>${!batchForm && db.accounts.length ? accountSelect("importAccount", importAccount) : ""}<div id="summary"></div>${pending
       .slice(start, start + 40)
       .map(
         ({ r, checked, duplicate }, j) =>
@@ -268,6 +271,8 @@ function showPage(n) {
         "",
       )}<div class="between">${page ? btn("Previous", "showPage(page-1)", "link") : ""}${start + 40 < pending.length ? btn("Next 40", "showPage(page+1)", "link") : ""}</div>`,
   );
+  if ($("#importAccount"))
+    $("#importAccount").onchange = (e) => (importAccount = e.target.value);
   if (batchForm) {
     const edit = document.createElement("button");
     edit.textContent = "Edit rows";
@@ -298,7 +303,7 @@ function summary() {
 function finishImport() {
   let a = pending
     .filter((t) => t.checked)
-    .map(({ r }) => ({ ...r, id: key() }));
+    .map(({ r }) => ({ ...r, account: r.account || importAccount, id: key() }));
   if (!a.length) return toast("Select at least one entry");
   db.rows = a.concat(db.rows);
   month = a

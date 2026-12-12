@@ -13,7 +13,7 @@ function bulk(fromForm = false) {
   modal(
     "Bulk expenses",
     `<div class="between"><label class="grow">Default date<input type="date" id="batchDate" value="${date}" onchange="setBatchDates()"></label>${btn(icon("clipboard-list") + "Paste list", "toggleList()", "link")}</div>
- <div hidden id="pastePanel"><small>One expense per line, amount last</small><textarea id="pasteLines" placeholder="Coffee 80&#10;Metro 45&#10;Gym ₹1,200"></textarea>${btn("Add lines", "parseList()", "soft")}</div>
+ ${db.accounts.length ? accountSelect("batchAccount", fromForm ? $("#account")?.value : "") : ""}<div hidden id="pastePanel"><small>One expense per line, amount last</small><textarea id="pasteLines" placeholder="Coffee 80&#10;Metro 45&#10;Gym ₹1,200"></textarea>${btn("Add lines", "parseList()", "soft")}</div>
  <div id="batch"></div>${btn(icon("plus") + "Add row", "addBatchRow({},true)", "link")}<div class="batchFooter"><div class="between"><small id="batchCount"></small><h2 id="batchTotal"></h2></div>${btn("Review expenses", "reviewBatch()", "primary")}</div>`,
   );
   addBatchRow(seed);
@@ -108,6 +108,7 @@ function reviewBatch() {
       cat,
       date,
       note: row.dataset.note,
+      account: $("#batchAccount")?.value || "",
     });
   }
   if (!entries.length) return toast("Enter an expense first");

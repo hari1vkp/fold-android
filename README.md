@@ -2,9 +2,21 @@
 
 [Download the signed Fold APK](downloads/Fold.apk?raw=true) · [SHA-256](downloads/SHA256SUMS)
 
-An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.4.1 requests no Android permissions.
+An offline INR ledger for Android 8 and later. Use a current Android System WebView. The Java activity hosts the bundled interface and handles explicitly shared text, document picker and CSV writer. Version 1.5 requests no Android permissions.
 
 <img src="docs/dark.png" width="300" alt="Dark dashboard with sample transactions"> <img src="docs/light.png" width="300" alt="White dashboard with sample transactions">
+
+## Fold 1.5
+
+**Back up** from Settings → Google Drive backup → Back up to Google Drive. Create a password and choose Drive in the Android file picker. Choose a folder and save. Check the file has synced in Drive before switching phones. This is a manual snapshot. Google Drive must be installed, signed in and available in the picker. A local folder also works.
+
+**Restore** from Import → Import from Google Drive → Choose a file. Pick the encrypted Fold JSON file, enter the password and compare record counts. Replacing local data restores all transactions, IOUs, repayments, budgets, custom categories, favourites and theme. Make a separate backup of your current data first. CSV and Excel imports instead use the regular duplicate review.
+
+Backup files use AES-256-GCM with a fresh IV and a key derived with PBKDF2-HMAC-SHA256, 600,000 iterations and a random salt. Fold does not store or recover passwords. Keep a strong unique password in your password manager. Encryption applies to the backup file. CSV exports remain plain text.
+
+**Bulk expenses** are available from + → Bulk expenses or Import → Bulk expenses. Enter up to 100 rows or paste lines such as `Coffee 80`, `Metro 45.50` and `Gym ₹1,200`. Edit categories and dates, then review the selection and total. Suspected duplicates start unchecked.
+
+<img src="docs/bulk.png" width="300" alt="Bulk expense entry"> <img src="docs/restore.png" width="300" alt="Preview before restoring">
 
 ## Fold 1.4
 
@@ -24,6 +36,7 @@ To organise old expenses, use **Insights → Review Other** for the selected mon
 
 [GitHub tags](https://github.com/hari1vkp/fold-android/tags) preserve source, APK and checksum at each version. Use the newest build for installation. Version 1.0 requested inbox access and was superseded by the permission-free builds.
 
+- [1.5](https://github.com/hari1vkp/fold-android/tree/v1.5.0) adds encrypted Drive backups, restore and bulk expenses.
 - [1.4.1](https://github.com/hari1vkp/fold-android/tree/v1.4.1) keeps chart focus highlights on the slice and clear of the centre text.
 - [1.4](https://github.com/hari1vkp/fold-android/tree/v1.4.0) adds interactive spending charts.
 - [1.3](https://github.com/hari1vkp/fold-android/tree/v1.3.0) adds grouped categories, suggestions and bulk review.

@@ -9,11 +9,23 @@ function imports() {
   modal(
     "Import transactions",
     action(
-      "receipt-text",
-      "CSV or Excel",
-      "Choose a .csv or .xlsx file",
-      "$('#file').click()",
+      "clipboard-list",
+      "Bulk expenses",
+      "Enter several rows or paste a list",
+      "bulk()",
     ) +
+      action(
+        "cloud",
+        "Import from Google Drive",
+        "Fold backup, CSV or Excel",
+        "drive(true)",
+      ) +
+      action(
+        "receipt-text",
+        "CSV or Excel",
+        "Choose a .csv or .xlsx file",
+        "$('#file').click()",
+      ) +
       action(
         "clipboard-list",
         "Paste bank SMS",
@@ -226,8 +238,9 @@ function mapRows() {
   if (!parsed.length) return toast("No valid rows. Check dates and amounts.");
   review(parsed, table.length - 1 - parsed.length, true);
 }
-let skipped, fromSheet;
-function review(items, missed, sheet = false) {
+let skipped, fromSheet, batchForm;
+function review(items, missed, sheet = false, form = null) {
+  batchForm = form;
   let fingerprint = (r) =>
     [r.date, r.amount, r.name.trim().toLowerCase()].join("|");
   let seen = new Set(db.rows.map(fingerprint));
@@ -244,7 +257,7 @@ function showPage(n) {
   page = n;
   let start = page * 40;
   modal(
-    "Review import",
+    batchForm ? "Review expenses" : "Review import",
     `<small>${pending.length} found · ${skipped} skipped · ${pending.filter((t) => t.duplicate).length} possible duplicates</small><div class="between">${btn("Select new", "mark(true)", "link")}${btn("Clear all", "mark(false)", "link")}${fromSheet ? btn("Columns", "mapping()", "link") : ""}</div><div id="summary"></div>${pending
       .slice(start, start + 40)
       .map(
@@ -255,6 +268,17 @@ function showPage(n) {
         "",
       )}<div class="between">${page ? btn("Previous", "showPage(page-1)", "link") : ""}${start + 40 < pending.length ? btn("Next 40", "showPage(page+1)", "link") : ""}</div>`,
   );
+  if (batchForm) {
+    const edit = document.createElement("button");
+    edit.textContent = "Edit rows";
+    edit.className = "link";
+    edit.onclick = () => {
+      $("#sheet").replaceChildren(...batchForm.childNodes);
+      pending = [];
+      batchForm = null;
+    };
+    $("#sheet h2").parentElement.after(edit);
+  }
   summary();
 }
 function mark(on) {
@@ -265,7 +289,11 @@ function summary() {
   let a = pending.filter((t) => t.checked).map((t) => t.r);
   $("#summary").innerHTML =
     `<small>Spent ${money(-sum(a.filter((r) => r.amount < 0)))} · Income ${money(sum(a.filter((r) => r.amount > 0)))}</small>` +
-    btn("Import " + a.length + " selected", "finishImport()", "primary");
+    btn(
+      (batchForm ? "Save " : "Import ") + a.length + " selected",
+      "finishImport()",
+      "primary",
+    );
 }
 function finishImport() {
   let a = pending
@@ -279,8 +307,10 @@ function finishImport() {
     .pop()
     .slice(0, 7);
   save();
+  const verb = batchForm ? "Saved " : "Imported ";
+  batchForm = null;
   pending = [];
   table = [];
   go(0);
-  toast("Imported " + a.length + " transactions");
+  toast(verb + a.length + " transactions");
 }

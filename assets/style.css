@@ -712,3 +712,85 @@ main > .box {
   height: 40px;
   width: 40px;
 }
+.restore {
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+}
+.restore th,
+.restore td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.restore th:first-child,
+.restore td:first-child {
+  text-align: left;
+}
+.restore th {
+  color: var(--sub);
+  font-size: 12px;
+}
+.restore td:last-child {
+  color: var(--accent);
+}
+.bulkLink {
+  margin-left: auto;
+  line-height: 1.25;
+}
+.batchRow {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.batchRow .pair {
+  margin-top: 8px;
+}
+.batchRow .row,
+.batchRow .pair {
+  gap: 6px;
+}
+.batchRow select,
+.batchRow input {
+  font-size: 14px;
+  padding: 11px 9px;
+}
+.batchRow .rowAmount {
+  width: 35%;
+  flex: none;
+  text-align: right;
+}
+.batchRow .rowDate,
+.batchRow .rowCat {
+  font-size: 13px;
+  color: var(--sub);
+  min-width: 0;
+  width: 0;
+  max-width: 50%;
+}
+.removeRow {
+  flex: 0 0 34px;
+  color: var(--sub);
+}
+.batchFooter {
+  position: sticky;
+  bottom: -1px;
+  padding: 12px 0 5px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.batchFooter button {
+  margin-top: 9px;
+}
+#pastePanel {
+  margin-bottom: 12px;
+}
+#pastePanel textarea {
+  margin: 7px 0;
+}
+@media (max-width: 360px) {
+  #sheet:has(.bulkLink) h2 {
+    font-size: 17px;
+  }
+  .bulkLink {
+    font-size: 12px;
+  }
+}

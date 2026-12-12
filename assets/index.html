@@ -34,6 +34,18 @@
     <script src="catalog.js"></script>
     <script src="categories.js"></script>
     <script src="loans.js"></script>
+    <input
+      type="file"
+      id="driveFile"
+      hidden
+      accept=".json,.csv,.xlsx"
+      onchange="
+        openDriveFile(this.files[0]);
+        this.value = '';
+      "
+    />
+    <script src="bulk.js"></script>
+    <script src="backup.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

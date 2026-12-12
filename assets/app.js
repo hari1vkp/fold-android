@@ -414,10 +414,17 @@ function edit(id) {
     id ? "Edit transaction" : "Add transaction",
     `<div id="types"></div><input aria-label="Amount in rupees" class="money" id="amt" inputmode="decimal" placeholder="₹0" value="${id ? Math.abs(draft.amount) / 100 : ""}"><input id="name" oninput="suggestEntry()" placeholder="Merchant or description" maxlength="100" value="${esc(draft.name)}"><div id="categories" style="margin-top:12px"></div><label>Date<input type="date" id="date" value="${draft.date}"></label><input id="note" maxlength="300" placeholder="Note (optional)" value="${esc(draft.note)}">${btn(id ? "Save changes" : "Save transaction", "commit()", "primary")}${id ? btn(icon("trash-2") + "Delete transaction", "removeEntry()", "link bad") : btn("Import from SMS or file", "imports()", "link")}`,
   );
+  if (!id) {
+    $("#sheet h2").insertAdjacentHTML(
+      "afterend",
+      btn("Bulk expenses", "bulk(true)", "link bulkLink"),
+    );
+  }
   selectCat(draft.cat);
   suggestEntry();
 }
 function setType(i) {
+  if ($(".bulkLink")) $(".bulkLink").hidden = !!i;
   if (isIncome(draft.cat) !== !!i) {
     categoryPinned = false;
     selectCat(i ? 8 : 0);
@@ -459,7 +466,7 @@ function removeEntry() {
 function settings() {
   modal(
     "Settings",
-    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("tag", "Review Other", "Find matches across all months", "reviewOther(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
+    `<h3>Appearance</h3>${tabs(["Dark", "White"], +db.light, "theme")}${db === real ? action("cloud", "Google Drive backup", "Save or restore your full ledger", "drive()") : ""}${action("tag", "Categories", "Create and favourite categories", "openCats(true)")}${action("tag", "Review Other", "Find matches across all months", "reviewOther(true)")}${action("download", "Import transactions", "Bank SMS, CSV or Excel", "imports()")}${action("receipt-text", "Export all transactions", db.rows.length + " entries · CSV", "csvExport()")}${action("users-round", "Export IOUs", "Original amounts and repayments · CSV", "exportLoans()")}<p>Fold stores your INR ledger on this device. Export a copy before uninstalling or clearing app data.</p>${db === real ? btn("Explore with sample data", "sample()", "soft") : btn("Exit preview", "db=real;go(0)", "soft")}`,
   );
 }
 function action(i, s, info, f) {

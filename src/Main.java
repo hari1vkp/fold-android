@@ -96,8 +96,10 @@ public class Main extends Activity {
   }
 
   private void handleShare(Intent intent) {
-    if (!Intent.ACTION_SEND.equals(intent.getAction()) ||
-        !"text/plain".equals(intent.getType())) return;
+    if (
+      !Intent.ACTION_SEND.equals(intent.getAction()) ||
+      !"text/plain".equals(intent.getType())
+    ) return;
     String text = intent.getStringExtra(Intent.EXTRA_TEXT);
     setIntent(new Intent(this, Main.class));
     if (text == null || text.isEmpty() || text.length() > 8192) return;
@@ -127,17 +129,39 @@ public class Main extends Activity {
 
     @JavascriptInterface
     public void save(String csv) {
-      runOnUiThread(() -> {
-        export = csv;
+      createFile(csv, false);
+    }
+
+    @JavascriptInterface
+    public void backup(String encrypted) {
+      createFile(encrypted, true);
+    }
+  }
+
+  private void createFile(String contents, boolean backup) {
+    runOnUiThread(() -> {
+      if (export != null) return;
+      export = contents;
+      String stamp = new java.text.SimpleDateFormat(
+        "yyyy-MM-dd-HHmmss",
+        java.util.Locale.US
+      ).format(new java.util.Date());
+      try {
         startActivityForResult(
           new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("text/csv")
-            .putExtra(Intent.EXTRA_TITLE, "Fold.csv"),
-          3
+            .setType(backup ? "application/json" : "text/csv")
+            .putExtra(
+              Intent.EXTRA_TITLE,
+              backup ? "Fold-" + stamp + ".json" : "Fold.csv"
+            ),
+          backup ? 5 : 3
         );
-      });
-    }
+      } catch (ActivityNotFoundException e) {
+        export = null;
+        web.evaluateJavascript("toast('File picker unavailable')", null);
+      }
+    });
   }
 
   protected void onActivityResult(int request, int result, Intent data) {
@@ -153,15 +177,40 @@ public class Main extends Activity {
       chooser = null;
       return;
     }
-    if (result != RESULT_OK || data == null) return;
-    try (
-      OutputStream out = getContentResolver().openOutputStream(data.getData())
-    ) {
-      out.write(export.getBytes("UTF-8"));
-      web.evaluateJavascript("toast('Export saved')", null);
-    } catch (Exception e) {
-      web.evaluateJavascript("toast('Could not save file')", null);
-    }
+    if (request != 3 && request != 5) return;
+    final String contents = export;
     export = null;
+    if (result != RESULT_OK || data == null) return;
+    final android.net.Uri target = data.getData();
+    if (
+      contents == null ||
+      target == null ||
+      !"content".equals(target.getScheme())
+    ) {
+      web.evaluateJavascript("toast('Please save again')", null);
+      return;
+    }
+    // Cloud providers may block on network I/O. Report success only after close.
+    new Thread(() -> {
+      try {
+        try (
+          OutputStream out = getContentResolver().openOutputStream(target, "w")
+        ) {
+          out.write(contents.getBytes("UTF-8"));
+        }
+        showStatus(request == 5 ? "Backup saved" : "Export saved");
+      } catch (Exception e) {
+        showStatus("Save failed. Please try again.");
+      }
+    }).start();
+  }
+
+  private void showStatus(String message) {
+    runOnUiThread(() -> {
+      if (!isFinishing() && !isDestroyed()) web.evaluateJavascript(
+        "toast(" + JSONObject.quote(message) + ")",
+        null
+      );
+    });
   }
 }
